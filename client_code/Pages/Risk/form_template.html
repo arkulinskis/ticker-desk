@@ -1,0 +1,89 @@
+<anvil-form layout="Ticker_Desk.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap td-wrap page-risk">
+      <div class="td-head">
+        <div>
+          <h1 class="td-h1">Portfolio risk</h1>
+          <p class="td-sub">Weights in, risk out: volatility, value at risk, drawdowns, beta, correlations and stress tests.</p>
+        </div>
+        <span class="td-fn">PORT</span>
+      </div>
+      <div class="rk-layout">
+        <section class="td-panel rk-form" aria-label="Portfolio">
+          <h2 class="td-h2">Holdings</h2>
+          <div class="hd hd-head" aria-hidden="true"><span>Symbol</span><span>Weight</span><span></span></div>
+          <anvil-component type="RepeatingPanel" name="holdings_panel" prop:item_template="Ticker_Desk.Items.HoldingRow" prop:role='["hd-list"]'></anvil-component>
+          <anvil-component type="Button" name="add_button" prop:text="Add a holding" prop:role='["btn", "btn-sm", "btn-ghost", "ic-plus"]'></anvil-component>
+          <p class="td-hint">Weights don't need to add up to 100: they are scaled to fit.</p>
+          <div class="td-field">
+            <span class="td-label" id="rk-period">History</span>
+            <div class="ui-seg" role="group" aria-labelledby="rk-period">
+              <button type="button" data-years="1" anvil:name="y_1" anvil:on-dom:click="self.years_click">1Y</button>
+              <button type="button" data-years="3" anvil:name="y_3" anvil:on-dom:click="self.years_click">3Y</button>
+              <button type="button" data-years="5" anvil:name="y_5" anvil:on-dom:click="self.years_click">5Y</button>
+            </div>
+          </div>
+          <div class="td-field">
+            <anvil-component type="Label" name="notional_label" prop:role='["td-label"]' prop:text="Portfolio value ($)"></anvil-component>
+            <anvil-component type="TextBox" name="notional_box" prop:role='["td-num-box"]' prop:text="100000"></anvil-component>
+          </div>
+          <div class="ui-row rk-buttons">
+            <anvil-component type="Button" name="run_button" prop:text="Analyze" prop:role='["btn", "btn-primary"]'></anvil-component>
+            <anvil-component type="Button" name="save_button" prop:text="Save portfolio" prop:role='["btn", "ic-star"]'></anvil-component>
+          </div>
+          <h2 class="td-h2">Start from a model</h2>
+          <anvil-component type="RepeatingPanel" name="models_panel" prop:item_template="Ticker_Desk.Items.PortfolioChip" prop:role='["pc-list"]'></anvil-component>
+          <div anvil:name="mine_box">
+            <h2 class="td-h2">Your portfolios</h2>
+            <anvil-component type="RepeatingPanel" name="mine_panel" prop:item_template="Ticker_Desk.Items.PortfolioChip" prop:role='["pc-list"]'></anvil-component>
+            <anvil-component type="Label" name="mine_note" prop:role='["td-hint"]' prop:text="Portfolios you save show up here."></anvil-component>
+          </div>
+          <p class="td-hint" anvil:name="guest_hint"><a href="#auth/signup">Create a free account</a> to save your own portfolios.</p>
+        </section>
+
+        <div class="rk-results">
+          <div class="td-empty td-panel" anvil:name="intro">
+            <h2>Pick a model or type your holdings</h2>
+            <p>Then press Analyze. Everything is measured on daily closes against the S&amp;P 500.</p>
+          </div>
+          <div anvil:name="results">
+            <section class="td-panel">
+              <anvil-component type="Label" name="result_sub" prop:role='["td-sub"]'></anvil-component>
+              <anvil-component type="Label" name="stale_note" prop:role='["msg-note"]' prop:visible="false"></anvil-component>
+              <anvil-component type="RepeatingPanel" name="cards_panel" prop:item_template="Ticker_Desk.Items.RiskCard" prop:role='["rc-grid"]'></anvil-component>
+            </section>
+            <section class="td-panel">
+              <h2 class="td-h2">Growth of 1 against the S&amp;P 500</h2>
+              <anvil-component type="Ticker_Desk.Components.Chart" name="curve_chart" prop:kind="line"></anvil-component>
+              <h3 class="td-h3">Drawdowns</h3>
+              <anvil-component type="Ticker_Desk.Components.Chart" name="dd_chart" prop:kind="line"></anvil-component>
+            </section>
+            <section class="td-panel">
+              <h2 class="td-h2">Where the risk comes from</h2>
+              <div class="rh rh-head" aria-hidden="true"><span>Symbol</span><span>Weight</span><span>Return/yr</span><span>Volatility</span><span>Beta</span><span>Share of risk</span></div>
+              <anvil-component type="RepeatingPanel" name="holdings_out_panel" prop:item_template="Ticker_Desk.Items.RiskHolding" prop:role='["rh-list"]'></anvil-component>
+            </section>
+            <div class="rk-two">
+              <section class="td-panel">
+                <h2 class="td-h2">Stress tests</h2>
+                <div class="sc sc-head" aria-hidden="true"><span>Period</span><span>Portfolio</span><span>S&amp;P 500</span></div>
+                <anvil-component type="RepeatingPanel" name="scenarios_panel" prop:item_template="Ticker_Desk.Items.ScenarioRow" prop:role='["sc-list"]'></anvil-component>
+                <anvil-component type="Label" name="scenarios_note" prop:role='["td-hint"]' prop:text="Pick 5 years of history to include past crashes."></anvil-component>
+                <h3 class="td-h3">Worst days</h3>
+                <anvil-component type="RepeatingPanel" name="worst_panel" prop:item_template="Ticker_Desk.Items.ScenarioRow" prop:role='["sc-list"]'></anvil-component>
+              </section>
+              <section class="td-panel">
+                <h2 class="td-h2">Correlations</h2>
+                <anvil-component type="Ticker_Desk.Components.Chart" name="heat_chart" prop:kind="heat"></anvil-component>
+              </section>
+            </div>
+            <section class="td-panel">
+              <div class="cmp cmp-head" aria-hidden="true"><span>Metric</span><span>Portfolio</span><span>S&amp;P 500</span></div>
+              <anvil-component type="RepeatingPanel" name="table_panel" prop:item_template="Ticker_Desk.Items.CompareRow" prop:role='["cmp-list"]'></anvil-component>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

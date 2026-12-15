@@ -1,0 +1,25 @@
+<anvil-form layout="Ticker_Desk.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap td-wrap td-narrow page-watch">
+      <div class="td-head">
+        <div>
+          <h1 class="td-h1">Watchlist</h1>
+          <anvil-component type="Label" name="status" prop:role='["td-sub"]' prop:text="Loading your watchlist..."></anvil-component>
+        </div>
+        <anvil-component type="Button" name="refresh_button" prop:text="Refresh" prop:role='["btn", "btn-sm", "ic-refresh"]'></anvil-component>
+      </div>
+      <section class="td-panel">
+        <div class="td-inline-form td-grow">
+          <anvil-component type="TextBox" name="add_box" prop:placeholder="Add symbols, like AAPL MSFT GLD" prop:role='["td-sym-box"]'></anvil-component>
+          <anvil-component type="Button" name="add_button" prop:text="Add" prop:role='["btn", "btn-primary", "ic-plus"]'></anvil-component>
+        </div>
+        <anvil-component type="RepeatingPanel" name="rows_panel" prop:item_template="Ticker_Desk.Items.QuoteRow" prop:role='["qr-list", "qr-wide"]'></anvil-component>
+        <div class="td-empty" anvil:name="empty">
+          <h2>Nothing on your watchlist yet</h2>
+          <p>Add symbols above, type <code>NVDA W</code> in the command line, or start with five well-known ones.</p>
+          <anvil-component type="Button" name="starters_button" prop:text="Add SPY, AAPL, MSFT, NVDA and BTC-USD" prop:role='["btn"]'></anvil-component>
+        </div>
+      </section>
+    </div>
+  </anvil-block>
+</anvil-form>

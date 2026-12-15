@@ -1,0 +1,8 @@
+<div class="sc">
+  <div class="sc-id">
+    <anvil-component type="Label" name="name" prop:role='["sc-name"]' bind:text="self.item['name']"></anvil-component>
+    <anvil-component type="Label" name="range" prop:role='["sc-range"]' bind:text="self.item.get('range', '')" bind:visible="bool(self.item.get('range'))"></anvil-component>
+  </div>
+  <anvil-component type="Label" name="port" prop:role='["sc-num"]' bind:text="self.item['port_s']"></anvil-component>
+  <anvil-component type="Label" name="bench" prop:role='["sc-num", "sc-bench"]' bind:text="self.item['bench_s']"></anvil-component>
+</div>

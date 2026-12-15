@@ -1,0 +1,94 @@
+from anvil import *
+import anvil.js
+from anvil.js import window
+
+from ._anvil_designer import MarketsTemplate
+from ... import state
+
+SECTIONS = {"movers": "mk-movers", "sectors": "mk-sectors", "news": "mk-news", "watch": "mk-watch",
+            "fx": "mk-fx", "cmdty": "mk-cmdty", "crypto": "mk-crypto", "rates": "mk-rates", "asia": "mk-asia", "europe": "mk-europe"}
+
+
+class Markets(MarketsTemplate):
+    """#markets[/section] (WEI, TOP, FX, CMDTY, CRYPTO, RATES, SECF): the world board. One server call for the board
+    (batched quotes, cached a minute on the server); the watchlist and headlines follow quietly. While the page is open
+    the board refreshes every minute; router.show() calls leave() to stop that."""
+
+    def __init__(self, args=(), **properties):
+        super().__init__(**properties)
+        self.section = args[0] if args else ""
+        self._timer = None
+        self._tick = anvil.js.report_exceptions(self._refresh_quietly)
+        self._later = anvil.js.report_exceptions(self._load_side)
+        self.watch_empty.visible = False
+        state.live(self.status)
+        self._apply(state.call("get_markets"), first=True)
+        window.setTimeout(self._later, 60)
+        self._timer = window.setInterval(self._tick, 60000)
+
+    def leave(self):
+        if self._timer is not None:
+            window.clearInterval(self._timer)
+            self._timer = None
+
+    def _apply(self, d, first=False):
+        if not d:
+            self.error.text = "The board couldn't load. Try Refresh in a minute."
+            self.error.visible = first
+            self.status.text = "No data"
+            return
+        self.error.visible = False
+        self.groups_panel.items = d["groups"]
+        self.sectors_panel.items = d["sectors"]
+        self.gainers_panel.items = d["gainers"]
+        self.losers_panel.items = d["losers"]
+        st = d["status"]
+        self.session.text = st["label"]
+        self.session.role = ["td-chip", "td-open"] if st["open"] else ["td-chip"]
+        when = state.ago(d["fetched"]) if d.get("fetched") else ""
+        self.status.text = "Quotes %s · New York %s · refreshes every minute" % (when or "just now", st["ny_time"])
+        notes = []
+        if d.get("stale"):
+            notes.append("The feed is slow to answer: some prices are older copies.")
+        if d.get("partial"):
+            notes.append("Some quotes are missing right now.")
+        self.note.text = " ".join(notes)
+        self.note.visible = bool(notes)
+        if first and self.section in SECTIONS:
+            el = window.document.getElementById(SECTIONS[self.section])
+            if el:
+                el.classList.add("td-flash")
+                el.scrollIntoView({"block": "start"})
+
+    def _load_side(self, *args):
+        me = state.me()
+        if me:
+            w = state.call_quiet("get_watchlist")
+            rows = (w or {}).get("rows") or []
+            self.watch_panel.items = rows[:8]
+            self.watch_empty.visible = not rows
+            self.watch_guest.visible = False
+            self.watch_none.visible = not rows
+        else:
+            self.watch_panel.items = []
+            self.watch_empty.visible = True
+            self.watch_guest.visible = True
+            self.watch_none.visible = False
+        n = state.call_quiet("get_news", None)
+        items = (n or {}).get("items") or []
+        self.news_panel.items = items[:6]
+        self.news_note.text = "" if items else "Headlines aren't available right now."
+        self.news_note.visible = not items
+
+    def _refresh_quietly(self, *args):
+        if window.document.hidden or not anvil.js.get_dom_node(self).isConnected:
+            return
+        d = state.call_quiet("get_markets")
+        if d and d.get("ok"):
+            self._apply(d)
+
+    @handle("refresh_button", "click")
+    def refresh_button_click(self, **event_args):
+        self._apply(state.call("get_markets"))
+        self._load_side()
+        state.toast("Board refreshed", "ok")

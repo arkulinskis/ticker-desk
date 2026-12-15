@@ -1,0 +1,8 @@
+<section class="td-panel mk-group">
+  <div class="td-panel-head">
+    <anvil-component type="Label" name="title" prop:role='["td-panel-title"]' bind:text="self.item['title']"></anvil-component>
+    <anvil-component type="Label" name="fn" prop:role='["td-fn"]'></anvil-component>
+  </div>
+  <div class="qr-cols" aria-hidden="true"><span>Name</span><span></span><span>Last</span><span>Change</span><span>%</span></div>
+  <anvil-component type="RepeatingPanel" name="rows_panel" prop:item_template="Ticker_Desk.Items.QuoteRow" prop:role='["qr-list"]' bind:items="self.item['rows']"></anvil-component>
+</section>

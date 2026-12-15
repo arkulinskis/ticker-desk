@@ -1,0 +1,32 @@
+---
+custom_component: true
+properties:
+  - name: kind
+    type: string
+    default_value: price
+    description: "What to draw: price, line, spark or heat (theme/assets/td-engine.js)"
+  - name: data_json
+    type: string
+    default_value: ""
+    description: The data as JSON text, straight from the server (fastest)
+  - name: data
+    type: object
+    description: The data as a dict or list (encoded here); data_json wins when both are set
+  - name: options
+    type: object
+    description: Drawing options (studies, style, height)
+  - name: extra_json
+    type: string
+    default_value: ""
+    description: A second JSON text (the comparison series of a price chart)
+  - name: label
+    type: string
+    default_value: ""
+    description: What the chart shows, read out by screen readers
+toolbox_item:
+  title: Chart
+  group: Ticker Desk
+help_text: |
+  An SVG chart drawn by the TD engine. Redraws when any property changes, when it is resized and when the theme changes.
+---
+<div class="td-chart-host"><div class="td-chart" anvil:name="box"></div></div>

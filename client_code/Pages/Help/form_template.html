@@ -1,0 +1,42 @@
+<anvil-form layout="Ticker_Desk.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap td-wrap td-narrow page-help">
+      <div class="td-head">
+        <div>
+          <h1 class="td-h1">Commands</h1>
+          <p class="td-sub">Start typing anywhere on the page: the command line catches it. Press Enter (or GO) to run, the arrow keys for suggestions and your last commands.</p>
+        </div>
+      </div>
+      <section class="td-panel">
+        <table class="hp-table">
+          <thead><tr><th scope="col">Type</th><th scope="col">What it does</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>NVDA</code></th><td>Open a chart. Any symbol works: AAPL, SPY, ^GSPC, EURUSD=X, BTC-USD, GC=F.</td></tr>
+            <tr><th scope="row"><code>NVDA GP</code></th><td>The same chart, spelled the long way (GP = graph price).</td></tr>
+            <tr><th scope="row"><code>NVDA N</code></th><td>Headlines for one company. N alone shows the whole market's.</td></tr>
+            <tr><th scope="row"><code>NVDA BT</code></th><td>Backtest a trading rule on it.</td></tr>
+            <tr><th scope="row"><code>NVDA W</code></th><td>Add it to your watchlist (free account).</td></tr>
+            <tr><th scope="row"><code>AAPL VS MSFT</code></th><td>Compare two symbols on one chart, as % change. COMP AAPL MSFT does the same.</td></tr>
+            <tr><th scope="row"><code>WEI</code></th><td>World equity indices: the markets board.</td></tr>
+            <tr><th scope="row"><code>TOP</code></th><td>Today's biggest moves among large US companies.</td></tr>
+            <tr><th scope="row"><code>SECF</code></th><td>The eleven US sectors, as a heat map.</td></tr>
+            <tr><th scope="row"><code>FX, CMDTY, RATES, CRYPTO</code></th><td>Currencies, commodities, bond yields, coins.</td></tr>
+            <tr><th scope="row"><code>PORT</code></th><td>Portfolio risk: VaR, drawdowns, beta, stress tests.</td></tr>
+            <tr><th scope="row"><code>W</code></th><td>Your watchlist.</td></tr>
+            <tr><th scope="row"><code>FIND costco</code></th><td>Search by name when you don't know the symbol.</td></tr>
+            <tr><th scope="row"><code>HELP</code></th><td>This page.</td></tr>
+          </tbody>
+        </table>
+      </section>
+      <section class="td-panel hp-notes">
+        <h2>Function keys</h2>
+        <p>The amber keys under the command line are shortcuts for the same commands. GP, N and BT use the last symbol you looked at.</p>
+        <h2>Symbols</h2>
+        <p>Ticker Desk uses Yahoo Finance symbols. Indices start with <code>^</code> (<code>^GSPC</code>, <code>^N225</code>), currencies end in <code>=X</code> (<code>EURUSD=X</code>), futures in <code>=F</code> (<code>CL=F</code> for crude oil), coins in <code>-USD</code>. Shares outside the US carry the exchange: <code>SHEL.L</code> (London), <code>7203.T</code> (Tokyo), <code>MC.PA</code> (Paris).</p>
+        <h2>About the data</h2>
+        <p>Prices come from Yahoo Finance and can be delayed by 15 minutes or more; headlines come from Yahoo Finance and Google News. Answers are kept for a minute or more so the desk stays quick. When a feed is slow, you see the last good copy, marked as older.</p>
+        <p>Backtests trade at each day's close, with the signal from the day before and your costs on every buy and sell. Risk numbers use daily closes over the period you pick. Past results don't predict future ones, and nothing here is investment advice.</p>
+      </section>
+    </div>
+  </anvil-block>
+</anvil-form>

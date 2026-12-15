@@ -1,0 +1,4 @@
+<div class="pc">
+  <anvil-component type="Button" name="pick_button" prop:role='["pc-pick"]' bind:text="self.item['name']"></anvil-component>
+  <anvil-component type="Button" name="delete_button" prop:text="Delete" prop:role='["btn", "btn-icon", "btn-ghost", "ic-trash", "pc-del"]' bind:visible="self.item['mine']"></anvil-component>
+</div>

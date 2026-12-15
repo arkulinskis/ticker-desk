@@ -1,0 +1,86 @@
+<anvil-form layout="Ticker_Desk.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="page-landing">
+      <section class="lp-hero">
+        <div class="ui-wrap">
+          <div class="lp-copy">
+            <h1>A market terminal in your browser. <em>Type a ticker.</em></h1>
+            <p class="lp-lead">Ticker Desk puts world markets, charts with studies, company headlines, strategy backtests and portfolio risk behind one command line. Type <code>NVDA</code>, press Enter, and the chart is there. Free, and no account needed to look around.</p>
+            <div class="lp-cta" anvil:name="guest_cta">
+              <a class="ui-btn primary lg" href="#markets">Open the terminal <i class="ic ic-arrow"></i></a>
+              <a class="ui-btn lg" href="#auth/signup">Create a free account</a>
+            </div>
+            <div class="lp-cta" anvil:name="member_cta">
+              <a class="ui-btn primary lg" href="#markets">Open the terminal <i class="ic ic-arrow"></i></a>
+              <a class="ui-btn lg" href="#watch">Your watchlist</a>
+            </div>
+            <ul class="lp-proof">
+              <li><i class="ic ic-check"></i>90+ markets on one board</li>
+              <li><i class="ic ic-check"></i>Five backtest rules</li>
+              <li><i class="ic ic-check"></i>VaR, beta and stress tests</li>
+            </ul>
+          </div>
+          <div class="lp-art">
+            <anvil-component type="Ticker_Desk.Components.HeroTerminal" name="hero"></anvil-component>
+          </div>
+        </div>
+      </section>
+
+      <section class="lp-section" id="desk">
+        <div class="ui-wrap">
+          <div class="lp-head"><h2>Six screens, one command line</h2><p>Every screen has a short code. Type it, or press the amber key under the command line.</p></div>
+          <div class="lp-desk">
+            <a class="lp-fn" href="#markets"><span class="lp-key">WEI</span><span><b>World markets</b>Indices from New York to Tokyo, bond yields, currencies, oil and gold, crypto, the eleven US sectors as a heat map and the day's biggest movers. Refreshes every minute.</span></a>
+            <a class="lp-fn" href="#chart/NVDA"><span class="lp-key">GP</span><span><b>Charts with studies</b>Candles or a line from one day to the whole history, with 20, 50 and 200-day averages, Bollinger bands, RSI and volume. Compare two symbols with <code>AAPL VS MSFT</code>.</span></a>
+            <a class="lp-fn" href="#news"><span class="lp-key">N</span><span><b>Company headlines</b>The latest stories from Yahoo Finance and Google News for any symbol, or for the whole market, newest first.</span></a>
+            <a class="lp-fn" href="#backtest/SPY"><span class="lp-key">BT</span><span><b>Strategy backtests</b>Moving-average crossovers, RSI, momentum, Bollinger and breakout rules over up to 30 years, with trading costs, Sharpe, drawdowns and every trade listed.</span></a>
+            <a class="lp-fn" href="#risk"><span class="lp-key">PORT</span><span><b>Portfolio risk</b>Value at risk, expected shortfall, beta, volatility, correlations, who adds the most risk, and how the mix did in the Covid crash and the 2022 bear market.</span></a>
+            <a class="lp-fn" href="#watch"><span class="lp-key">W</span><span><b>Your watchlist</b>The symbols you follow with live quotes and today's sparkline, on every device you sign in on.</span></a>
+          </div>
+        </div>
+      </section>
+
+      <section class="lp-section lp-honest">
+        <div class="ui-wrap">
+          <div class="lp-split">
+            <div>
+              <h2>Honest about what it is</h2>
+              <p>The professional terminals cost tens of thousands of dollars a year, and they earn it: real-time exchange feeds, order books, bond analytics, chat with every trader on the street. Ticker Desk doesn't pretend to be that.</p>
+              <p>It is the fast, keyboard-first way to look at markets that most investors, students and curious people actually need, built on free public data.</p>
+            </div>
+            <dl class="lp-facts">
+              <div><dt>Prices</dt><dd>Yahoo Finance, often 15 minutes delayed</dd></div>
+              <div><dt>Headlines</dt><dd>Yahoo Finance and Google News</dd></div>
+              <div><dt>Backtests</dt><dd>Daily closes, trade the day after the signal, your costs</dd></div>
+              <div><dt>Risk</dt><dd>Historical daily returns against the S&amp;P 500</dd></div>
+              <div><dt>Advice</dt><dd>None. Information only, past results don't predict future ones</dd></div>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <section class="lp-section">
+        <div class="ui-wrap">
+          <div class="lp-head"><h2>Questions</h2></div>
+          <div class="lp-faq">
+            <details><summary>Is it free?</summary><p>Yes. Everything on the desk is free. An account (also free) keeps your watchlist, saved backtests and portfolios.</p></details>
+            <details><summary>Is this Bloomberg?</summary><p>No. Ticker Desk is an independent tool that borrows one good idea from the big terminals: a command line where a ticker takes you straight to the answer.</p></details>
+            <details><summary>How current are the prices?</summary><p>They come from Yahoo Finance, which is often 15 minutes behind the exchange, and are kept for about a minute so the desk stays quick. If the feed is slow you see the last good copy, marked as older.</p></details>
+            <details><summary>What can I type?</summary><p>Any Yahoo Finance symbol (<code>AAPL</code>, <code>^GSPC</code>, <code>EURUSD=X</code>, <code>BTC-USD</code>, <code>SHEL.L</code>), a symbol and a function (<code>NVDA N</code>, <code>SPY BT</code>), or a screen (<code>WEI</code>, <code>PORT</code>). <a href="#help">See every command</a>.</p></details>
+            <details><summary>Who can see my watchlist and portfolios?</summary><p>Only you. They are stored with your account and never shared or sold. The Privacy &amp; Terms page has the details.</p></details>
+            <details><summary>Does it work on my phone?</summary><p>Yes. The command line, charts and tables all fit a phone, and you can add Ticker Desk to your home screen.</p></details>
+          </div>
+        </div>
+      </section>
+
+      <section class="lp-section">
+        <div class="ui-wrap">
+          <div class="lp-band">
+            <div><h2>Type your first ticker</h2><p>No sign-up needed. Try <code>NVDA</code>, <code>WEI</code> or <code>AAPL VS MSFT</code>.</p></div>
+            <a class="ui-btn primary lg" href="#markets" anvil:name="band_link">Open the terminal</a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </anvil-block>
+</anvil-form>

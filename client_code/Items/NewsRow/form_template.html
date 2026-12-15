@@ -1,0 +1,10 @@
+<article class="nw">
+  <div class="nw-meta">
+    <anvil-component type="Label" name="source" prop:role='["nw-src"]' bind:text="self.item['source']"></anvil-component>
+    <anvil-component type="Label" name="when" prop:role='["nw-when"]'></anvil-component>
+  </div>
+  <a class="nw-title" anvil:name="link" href="https://finance.yahoo.com" target="_blank" rel="noopener noreferrer">
+    <anvil-component type="Label" name="title" prop:role='["nw-t"]' bind:text="self.item['title']"></anvil-component>
+  </a>
+  <anvil-component type="Label" name="summary" prop:role='["nw-sum"]' bind:text="self.item['summary']" bind:visible="bool(self.item['summary'])"></anvil-component>
+</article>

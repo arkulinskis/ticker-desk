@@ -1,0 +1,26 @@
+---
+custom_component: true
+properties: []
+toolbox_item:
+  title: Hero terminal
+  group: Ticker Desk
+help_text: |
+  The landing page's live mini-terminal: the command line types NVDA, presses GO and six months of real prices draw
+  themselves. The static picture below shows if the data or the script doesn't arrive.
+---
+<div class="hx-host">
+  <div class="hx" anvil:name="stage" role="img" aria-label="Example: typing NVDA and pressing GO opens its six-month chart">
+    <div class="hx-bar"><span class="hx-brand">TICKER DESK</span><span class="hx-fn">GP</span><span class="hx-asof"><anvil-component type="Label" name="asof" prop:text="EQUITY"></anvil-component></span></div>
+    <div class="hx-cmd"><span class="hx-prompt">&gt;</span><span class="hx-typed">NVDA &lt;GO&gt;</span><span class="hx-gokey">GO</span></div>
+    <div class="hx-quote">
+      <div class="hx-id"><b>NVDA</b><span>NVIDIA Corporation · Nasdaq</span></div>
+      <div class="hx-px"><span class="hx-last">6M</span><span class="hx-chg flat">price history</span></div>
+    </div>
+    <div class="hx-chart">
+      <svg viewBox="0 0 420 200" width="100%" height="200" aria-hidden="true" preserveAspectRatio="none">
+        <path d="M2 150 L40 138 L70 146 L100 120 L130 126 L160 98 L190 108 L220 84 L250 92 L280 70 L310 78 L340 52 L370 60 L418 34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="hx-keys"><span>N <small>news</small></span><span>BT <small>backtest</small></span><span>PORT <small>risk</small></span><span>WEI <small>world</small></span></div>
+  </div>
+</div>

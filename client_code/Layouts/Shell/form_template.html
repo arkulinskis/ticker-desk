@@ -1,0 +1,94 @@
+---
+layout_metadata:
+  title: App frame
+  description: Header with the command line, menu and account button, the function-key strip, the page, the footer and the phone tab bar
+---
+<div class="ui ui-shell">
+  <header class="ui-header">
+    <div class="ui-header-in">
+      <a class="ui-brand" anvil:name="brand" href="#landing" aria-label="Ticker Desk home">
+        <img src="_/theme/icon.svg" alt="" width="32" height="32"><span>Ticker Desk</span>
+      </a>
+      <div class="td-cmd" role="search">
+        <span class="td-prompt" aria-hidden="true">&gt;</span>
+        <anvil-component type="TextBox" name="cmd_box" prop:placeholder="Type a ticker or command: NVDA, WEI, HELP" prop:role='["td-cmd-input"]'></anvil-component>
+        <anvil-component type="Button" name="go_button" prop:text="GO" prop:role='["btn", "td-go"]' prop:tooltip="Run the command (Enter)"></anvil-component>
+        <div class="td-suggest" anvil:name="suggest_box">
+          <anvil-component type="RepeatingPanel" name="suggest_panel" prop:item_template="Ticker_Desk.Items.Suggestion" prop:role='["td-suggest-list"]'></anvil-component>
+        </div>
+      </div>
+      <nav class="ui-nav" aria-label="Main">
+        <anvil-component type="RepeatingPanel" name="nav_panel" prop:item_template="Ticker_Desk.Items.NavLink" prop:role='["contents"]'></anvil-component>
+      </nav>
+      <div class="ui-header-right">
+        <div class="ui-row" anvil:name="guest_actions">
+          <a class="ui-btn ghost" href="#auth">Sign in</a>
+          <a class="ui-btn primary" href="#auth/signup">Get started</a>
+        </div>
+        <div anvil:name="member_actions">
+          <anvil-component type="Button" name="avatar_button" prop:role='["avatar"]' prop:tooltip="Your account"></anvil-component>
+          <div class="ui-menu" anvil:name="menu">
+            <div class="ui-menu-head">
+              <anvil-component type="Label" name="menu_name" prop:role='["menu-name"]'></anvil-component>
+              <anvil-component type="Label" name="menu_email" prop:role='["menu-email"]'></anvil-component>
+            </div>
+            <a href="#watch"><i class="ic ic-star"></i>Watchlist</a>
+            <a href="#profile"><i class="ic ic-user"></i>Your profile</a>
+            <a href="#admin" anvil:name="admin_link"><i class="ic ic-shield"></i>Admin</a>
+            <div class="ui-menu-block"><span class="small muted">Appearance</span>
+              <div class="ui-seg" role="group" aria-label="Appearance">
+                <button type="button" data-theme-set="auto" anvil:name="theme_auto" anvil:on-dom:click="self.theme_click">Auto</button>
+                <button type="button" data-theme-set="light" anvil:name="theme_light" anvil:on-dom:click="self.theme_click">Day</button>
+                <button type="button" data-theme-set="dark" anvil:name="theme_dark" anvil:on-dom:click="self.theme_click">Night</button>
+              </div>
+            </div>
+            <button type="button" anvil:on-dom:click="self.feedback_click"><i class="ic ic-chat"></i>Submit feedback</button>
+            <button type="button" data-lk-open="overview"><i class="ic ic-lock"></i>Privacy &amp; Terms</button>
+            <button type="button" anvil:on-dom:click="self.sign_out_click"><i class="ic ic-logout"></i>Sign out</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="td-strip">
+      <nav class="td-keys" aria-label="Function keys">
+        <a class="td-key" href="#markets" title="World markets">WEI</a>
+        <a class="td-key" anvil:name="key_gp" href="#chart" title="Chart">GP</a>
+        <a class="td-key" anvil:name="key_n" href="#news" title="Headlines">N</a>
+        <a class="td-key" anvil:name="key_bt" href="#backtest" title="Backtest">BT</a>
+        <a class="td-key" href="#risk" title="Portfolio risk">PORT</a>
+        <a class="td-key" href="#watch" title="Watchlist">W</a>
+        <a class="td-key td-key-help" href="#help" title="Every command">HELP</a>
+      </nav>
+      <anvil-component type="Label" name="clock" prop:role='["td-clock"]'></anvil-component>
+    </div>
+  </header>
+
+  <main class="ui-main">
+    <anvil-slot name="content"></anvil-slot>
+  </main>
+
+  <footer class="ui-footer">
+    <div class="ui-footer-in">
+      <div class="ui-footer-brand">
+        <a class="ui-brand" href="#landing"><img src="_/theme/icon.svg" alt="" width="32" height="32"><span>Ticker Desk</span></a>
+        <p class="muted small td-disclaimer">Prices and headlines come from Yahoo Finance and Google News and can be delayed by 15 minutes or more. For information only: nothing here is investment advice.</p>
+        <p class="small muted ui-footer-org">Contact developer: <a href="https://arkvital.com" target="_blank" rel="noopener">arkvital.com</a><br>Parent company: <a href="https://addanapp.com" target="_blank" rel="noopener">addanapp.com</a></p>
+      </div>
+      <div class="ui-footer-links">
+        <a href="#landing">About</a>
+        <a href="#help">Commands</a>
+        <a href="https://prepsto.com/#f/qznngj5" target="_blank" rel="noopener" data-prepsto-open>Submit feedback</a>
+        <button type="button" data-lk-open="overview">Privacy &amp; Terms</button>
+      </div>
+      <div class="ui-footer-legal">
+        <anvil-component type="Label" name="copyright_label" prop:text="© Ticker Desk" prop:role='["fine-print"]'></anvil-component>
+      </div>
+    </div>
+  </footer>
+
+  <nav class="ui-tabbar" aria-label="Main" anvil:name="tabbar">
+    <anvil-component type="RepeatingPanel" name="tab_panel" prop:item_template="Ticker_Desk.Items.NavLink" prop:role='["contents"]'></anvil-component>
+    <a href="#profile" anvil:name="tab_profile"><i class="ic ic-user"></i><span>You</span></a>
+    <a href="#auth" anvil:name="tab_signin"><i class="ic ic-user"></i><span>Sign in</span></a>
+  </nav>
+</div>

@@ -1,0 +1,36 @@
+<anvil-form layout="Ticker_Desk.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap td-wrap page-news">
+      <div class="td-head">
+        <div>
+          <anvil-component type="Label" name="title" prop:role='["td-h1"]' prop:text="Market headlines"></anvil-component>
+          <anvil-component type="Label" name="status" prop:role='["td-sub"]' prop:text="Loading headlines..."></anvil-component>
+        </div>
+        <div class="td-inline-form">
+          <anvil-component type="TextBox" name="symbol_box" prop:placeholder="Symbol, like AAPL" prop:role='["td-sym-box"]'></anvil-component>
+          <anvil-component type="Button" name="go_button" prop:text="Show" prop:role='["btn", "btn-sm"]'></anvil-component>
+          <anvil-component type="Button" name="all_button" prop:text="All markets" prop:role='["btn", "btn-sm", "btn-ghost"]' prop:visible="false"></anvil-component>
+        </div>
+      </div>
+      <div class="nw-layout">
+        <section class="td-panel nw-main">
+          <div class="td-panel-head"><h2 anvil:name="list_head">Latest</h2><span class="td-fn">N</span></div>
+          <anvil-component type="RepeatingPanel" name="news_panel" prop:item_template="Ticker_Desk.Items.NewsRow" prop:role='["nw-list"]'></anvil-component>
+          <anvil-component type="Label" name="note" prop:role='["td-hint"]' prop:visible="false"></anvil-component>
+        </section>
+        <aside class="td-panel nw-side">
+          <div class="td-panel-head"><h2>Where these come from</h2></div>
+          <p class="td-hint">Headlines from Yahoo Finance and Google News, newest first, refreshed every ten minutes. Each one opens the publisher's own page in a new tab.</p>
+          <p class="td-hint">Type <code>AAPL N</code> in the command line for one company's headlines, or <code>N</code> for the whole market.</p>
+          <div class="nw-quick" anvil:name="quick">
+            <a class="td-chip-link" href="#news/AAPL">AAPL</a>
+            <a class="td-chip-link" href="#news/NVDA">NVDA</a>
+            <a class="td-chip-link" href="#news/TSLA">TSLA</a>
+            <a class="td-chip-link" href="#news/BTC-USD">BTC-USD</a>
+            <a class="td-chip-link" href="#news/SPY">SPY</a>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

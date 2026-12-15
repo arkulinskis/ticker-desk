@@ -1,0 +1,11 @@
+<div class="rh">
+  <anvil-component type="Label" name="symbol" prop:role='["rh-sym"]' bind:text="self.item['symbol']"></anvil-component>
+  <anvil-component type="Label" name="weight" prop:role='["rh-num"]' bind:text="self.item['weight_s']"></anvil-component>
+  <anvil-component type="Label" name="ret" prop:role='["rh-num"]' bind:text="self.item['ret_s']"></anvil-component>
+  <anvil-component type="Label" name="vol" prop:role='["rh-num"]' bind:text="self.item['vol_s']"></anvil-component>
+  <anvil-component type="Label" name="beta" prop:role='["rh-num"]' bind:text="self.item['beta_s']"></anvil-component>
+  <div class="rh-bar-cell">
+    <span class="rh-bar"><span class="rh-fill" anvil:name="fill"></span></span>
+    <anvil-component type="Label" name="contrib" prop:role='["rh-num"]' bind:text="self.item['contrib_s']"></anvil-component>
+  </div>
+</div>

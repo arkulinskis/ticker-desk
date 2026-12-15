@@ -1,0 +1,87 @@
+<anvil-form layout="Ticker_Desk.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap td-wrap page-backtest">
+      <div class="td-head">
+        <div>
+          <h1 class="td-h1">Backtest a rule</h1>
+          <p class="td-sub">Pick a symbol and a trading rule, see how it would have done against simply holding.</p>
+        </div>
+        <span class="td-fn">BT</span>
+      </div>
+      <div class="bt-layout">
+        <section class="td-panel bt-form" aria-label="Backtest settings">
+          <div class="td-field">
+            <span class="td-label" aria-hidden="true">Symbol</span>
+            <anvil-component type="TextBox" name="symbol_box" prop:placeholder="NVDA" prop:role='["td-sym-box"]'></anvil-component>
+          </div>
+          <div class="td-field">
+            <span class="td-label" aria-hidden="true">Rule</span>
+            <anvil-component type="DropDown" name="strategy_drop" prop:role='["td-select"]'></anvil-component>
+          </div>
+          <anvil-component type="Label" name="rule" prop:role='["td-hint", "bt-rule"]'></anvil-component>
+          <div class="bt-params">
+            <div class="td-field">
+              <anvil-component type="Label" name="a_label" prop:role='["td-label"]'></anvil-component>
+              <anvil-component type="TextBox" name="a_box" prop:role='["td-num-box"]'></anvil-component>
+            </div>
+            <div class="td-field">
+              <anvil-component type="Label" name="b_label" prop:role='["td-label"]'></anvil-component>
+              <anvil-component type="TextBox" name="b_box" prop:role='["td-num-box"]'></anvil-component>
+            </div>
+          </div>
+          <div class="td-field">
+            <span class="td-label" id="bt-period">Period</span>
+            <div class="ui-seg" role="group" aria-labelledby="bt-period">
+              <button type="button" data-years="1" anvil:name="y_1" anvil:on-dom:click="self.years_click">1Y</button>
+              <button type="button" data-years="3" anvil:name="y_3" anvil:on-dom:click="self.years_click">3Y</button>
+              <button type="button" data-years="5" anvil:name="y_5" anvil:on-dom:click="self.years_click">5Y</button>
+              <button type="button" data-years="10" anvil:name="y_10" anvil:on-dom:click="self.years_click">10Y</button>
+              <button type="button" data-years="30" anvil:name="y_30" anvil:on-dom:click="self.years_click">MAX</button>
+            </div>
+          </div>
+          <div class="td-field">
+            <anvil-component type="Label" name="cost_label" prop:role='["td-label"]' prop:text="Costs per trade (basis points)"></anvil-component>
+            <anvil-component type="TextBox" name="cost_box" prop:role='["td-num-box"]' prop:text="5"></anvil-component>
+          </div>
+          <anvil-component type="Button" name="run_button" prop:text="Run backtest" prop:role='["btn", "btn-primary", "btn-block"]'></anvil-component>
+        </section>
+
+        <div class="bt-results">
+          <div class="td-empty td-panel" anvil:name="intro">
+            <h2>Results show up here</h2>
+            <p>Five classic rules, from moving-average crossovers to breakouts. Each trades at the close, a day after its signal, and pays your costs on every buy and sell.</p>
+          </div>
+          <div anvil:name="results">
+            <section class="td-panel">
+              <div class="td-panel-head">
+                <anvil-component type="Label" name="result_title" prop:role='["bt-title"]'></anvil-component>
+                <anvil-component type="Button" name="save_button" prop:text="Save run" prop:role='["btn", "btn-sm", "ic-star"]'></anvil-component>
+              </div>
+              <anvil-component type="Label" name="result_sub" prop:role='["td-sub"]'></anvil-component>
+              <anvil-component type="Label" name="stale_note" prop:role='["msg-note"]' prop:visible="false"></anvil-component>
+              <h3 class="td-h3">Growth of 1</h3>
+              <anvil-component type="Ticker_Desk.Components.Chart" name="equity_chart" prop:kind="line"></anvil-component>
+              <h3 class="td-h3">Drawdown of the rule</h3>
+              <anvil-component type="Ticker_Desk.Components.Chart" name="dd_chart" prop:kind="line"></anvil-component>
+            </section>
+            <section class="td-panel">
+              <div class="cmp cmp-head" aria-hidden="true"><span>Metric</span><span>Rule</span><span>Buy and hold</span></div>
+              <anvil-component type="RepeatingPanel" name="table_panel" prop:item_template="Ticker_Desk.Items.CompareRow" prop:role='["cmp-list"]'></anvil-component>
+            </section>
+            <section class="td-panel">
+              <div class="td-panel-head"><anvil-component type="Label" name="trades_title" prop:role='["td-h2"]' prop:text="Trades"></anvil-component></div>
+              <anvil-component type="RepeatingPanel" name="trades_panel" prop:item_template="Ticker_Desk.Items.TradeRow" prop:role='["tr-list"]'></anvil-component>
+              <anvil-component type="Label" name="trades_note" prop:role='["td-hint"]' prop:visible="false"></anvil-component>
+            </section>
+          </div>
+          <section class="td-panel" anvil:name="saved_box">
+            <div class="td-panel-head"><h2>Your saved runs</h2></div>
+            <anvil-component type="RepeatingPanel" name="runs_panel" prop:item_template="Ticker_Desk.Items.RunRow" prop:role='["rr-list"]'></anvil-component>
+            <anvil-component type="Label" name="runs_note" prop:role='["td-hint"]' prop:text="Runs you save show up here, ready to run again on fresh prices."></anvil-component>
+          </section>
+          <p class="td-hint" anvil:name="guest_hint"><a href="#auth/signup">Create a free account</a> to save runs and come back to them.</p>
+        </div>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

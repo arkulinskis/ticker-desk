@@ -1,0 +1,23 @@
+<anvil-form layout="Ticker_Desk.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap td-wrap td-narrow page-find">
+      <div class="td-head">
+        <div>
+          <h1 class="td-h1">Find a symbol</h1>
+          <p class="td-sub">Search by company, fund or coin name. Pick a result to open its chart.</p>
+        </div>
+      </div>
+      <div class="td-panel">
+        <div class="td-inline-form td-grow">
+          <anvil-component type="TextBox" name="query_box" prop:placeholder="Company or fund, like Costco or gold" prop:role='["td-query"]'></anvil-component>
+          <anvil-component type="Button" name="search_button" prop:text="Search" prop:role='["btn", "btn-primary"]'></anvil-component>
+        </div>
+        <anvil-component type="Label" name="status" prop:role='["td-sub"]'></anvil-component>
+        <anvil-component type="RepeatingPanel" name="results_panel" prop:item_template="Ticker_Desk.Items.SearchRow" prop:role='["fr-list"]'></anvil-component>
+        <div class="td-empty" anvil:name="empty">
+          <p>Try <a href="#find/costco">Costco</a>, <a href="#find/gold">gold</a>, <a href="#find/bitcoin">bitcoin</a> or <a href="#find/vanguard">Vanguard</a>. Symbols you already know work straight from the command line: type <code>NVDA</code> and press Enter.</p>
+        </div>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

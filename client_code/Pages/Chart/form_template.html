@@ -1,0 +1,83 @@
+<anvil-form layout="Ticker_Desk.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap td-wrap page-chart">
+      <div class="ch-head">
+        <div class="ch-id">
+          <div class="ch-symline">
+            <anvil-component type="Label" name="symbol" prop:role='["ch-sym"]'></anvil-component>
+            <span class="td-fn">GP</span>
+          </div>
+          <anvil-component type="Label" name="name" prop:role='["ch-name"]'></anvil-component>
+          <anvil-component type="Label" name="where" prop:role='["td-sub"]'></anvil-component>
+        </div>
+        <div class="ch-price" anvil:name="price_box">
+          <anvil-component type="Label" name="last" prop:role='["ch-last"]'></anvil-component>
+          <div class="ch-move">
+            <anvil-component type="Label" name="chg" prop:role='["ch-chg"]'></anvil-component>
+            <anvil-component type="Label" name="pct" prop:role='["ch-chg"]'></anvil-component>
+          </div>
+          <anvil-component type="Label" name="asof" prop:role='["td-sub"]'></anvil-component>
+        </div>
+        <div class="ch-actions">
+          <anvil-component type="Button" name="watch_button" prop:text="Watch" prop:role='["btn", "btn-sm", "ic-star"]'></anvil-component>
+          <a class="ui-btn sm" anvil:name="news_link" href="#news"><i class="ic ic-news"></i>News</a>
+          <a class="ui-btn sm" anvil:name="bt_link" href="#backtest"><i class="ic ic-flask"></i>Backtest</a>
+        </div>
+      </div>
+
+      <div class="td-empty ch-missing" anvil:name="missing">
+        <h2>No chart for this one</h2>
+        <anvil-component type="Label" name="missing_text" prop:role='["td-hint"]'></anvil-component>
+        <p><a class="ui-btn sm" anvil:name="find_link" href="#find">Search for it</a> <a class="ui-btn sm" href="#markets">World markets</a></p>
+      </div>
+
+      <div class="ch-body" anvil:name="body">
+        <div class="ch-main td-panel">
+          <div class="ch-tools">
+            <div class="ui-seg ch-ranges" role="group" aria-label="Time range">
+              <button type="button" data-range="1D" anvil:name="r_1d" anvil:on-dom:click="self.range_click">1D</button>
+              <button type="button" data-range="5D" anvil:name="r_5d" anvil:on-dom:click="self.range_click">5D</button>
+              <button type="button" data-range="1M" anvil:name="r_1m" anvil:on-dom:click="self.range_click">1M</button>
+              <button type="button" data-range="6M" anvil:name="r_6m" anvil:on-dom:click="self.range_click">6M</button>
+              <button type="button" data-range="YTD" anvil:name="r_ytd" anvil:on-dom:click="self.range_click">YTD</button>
+              <button type="button" data-range="1Y" anvil:name="r_1y" anvil:on-dom:click="self.range_click">1Y</button>
+              <button type="button" data-range="5Y" anvil:name="r_5y" anvil:on-dom:click="self.range_click">5Y</button>
+              <button type="button" data-range="MAX" anvil:name="r_max" anvil:on-dom:click="self.range_click">MAX</button>
+            </div>
+            <div class="ui-seg" role="group" aria-label="Chart style">
+              <button type="button" data-style="candle" anvil:name="st_candle" anvil:on-dom:click="self.style_click">Candles</button>
+              <button type="button" data-style="line" anvil:name="st_line" anvil:on-dom:click="self.style_click">Line</button>
+            </div>
+          </div>
+          <div class="ch-studies" role="group" aria-label="Studies">
+            <button type="button" class="td-toggle" data-study="sma20" anvil:name="s_sma20" anvil:on-dom:click="self.study_click">SMA 20</button>
+            <button type="button" class="td-toggle" data-study="sma50" anvil:name="s_sma50" anvil:on-dom:click="self.study_click">SMA 50</button>
+            <button type="button" class="td-toggle" data-study="sma200" anvil:name="s_sma200" anvil:on-dom:click="self.study_click">SMA 200</button>
+            <button type="button" class="td-toggle" data-study="bb" anvil:name="s_bb" anvil:on-dom:click="self.study_click">Bollinger</button>
+            <button type="button" class="td-toggle" data-study="rsi" anvil:name="s_rsi" anvil:on-dom:click="self.study_click">RSI</button>
+            <button type="button" class="td-toggle" data-study="vol" anvil:name="s_vol" anvil:on-dom:click="self.study_click">Volume</button>
+            <div class="ch-compare">
+              <anvil-component type="TextBox" name="compare_box" prop:placeholder="Compare with..." prop:role='["ch-compare-box"]'></anvil-component>
+              <anvil-component type="Button" name="compare_button" prop:text="Compare" prop:role='["btn", "btn-sm"]'></anvil-component>
+              <anvil-component type="Button" name="clear_compare" prop:text="Clear" prop:role='["btn", "btn-sm", "btn-ghost", "ic-x"]' prop:visible="false"></anvil-component>
+            </div>
+          </div>
+          <anvil-component type="Ticker_Desk.Components.Chart" name="chart" prop:kind="price"></anvil-component>
+          <anvil-component type="Label" name="period" prop:role='["td-hint", "ch-period"]'></anvil-component>
+        </div>
+        <aside class="ch-side">
+          <section class="td-panel">
+            <div class="td-panel-head"><h2>Key numbers</h2><span class="td-fn">DES</span></div>
+            <anvil-component type="RepeatingPanel" name="stats_panel" prop:item_template="Ticker_Desk.Items.StatRow" prop:role='["kv-list"]'></anvil-component>
+            <anvil-component type="Label" name="stats_note" prop:role='["td-hint"]' prop:text="Working out the numbers..."></anvil-component>
+          </section>
+          <section class="td-panel">
+            <div class="td-panel-head"><h2>Latest headlines</h2><a class="td-fn" anvil:name="news_fn" href="#news">N</a></div>
+            <anvil-component type="RepeatingPanel" name="news_panel" prop:item_template="Ticker_Desk.Items.NewsRow" prop:role='["nw-list", "nw-compact"]'></anvil-component>
+            <anvil-component type="Label" name="news_note" prop:role='["td-hint"]' prop:text="Loading headlines..."></anvil-component>
+          </section>
+        </aside>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

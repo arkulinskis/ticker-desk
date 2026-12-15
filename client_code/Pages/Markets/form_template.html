@@ -1,0 +1,51 @@
+<anvil-form layout="Ticker_Desk.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap td-wrap page-markets">
+      <div class="td-head">
+        <div>
+          <h1 class="td-h1">World markets</h1>
+          <anvil-component type="Label" name="status" prop:role='["td-sub"]' prop:text="Loading the board..."></anvil-component>
+        </div>
+        <div class="ui-row">
+          <anvil-component type="Label" name="session" prop:role='["td-chip"]'></anvil-component>
+          <anvil-component type="Button" name="refresh_button" prop:text="Refresh" prop:role='["btn", "btn-sm", "ic-refresh"]'></anvil-component>
+        </div>
+      </div>
+      <anvil-component type="Label" name="note" prop:role='["msg-note"]' prop:visible="false"></anvil-component>
+      <anvil-component type="Label" name="error" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+
+      <div class="mk-grid">
+        <div class="mk-main">
+          <anvil-component type="RepeatingPanel" name="groups_panel" prop:item_template="Ticker_Desk.Items.BoardGroup" prop:role='["mk-groups"]'></anvil-component>
+        </div>
+        <aside class="mk-side">
+          <section class="td-panel" id="mk-sectors">
+            <div class="td-panel-head"><h2>Sectors today</h2><span class="td-fn">SECF</span></div>
+            <anvil-component type="RepeatingPanel" name="sectors_panel" prop:item_template="Ticker_Desk.Items.SectorTile" prop:role='["mk-heat"]'></anvil-component>
+          </section>
+          <section class="td-panel" id="mk-movers">
+            <div class="td-panel-head"><h2>Top movers</h2><span class="td-fn">TOP</span></div>
+            <p class="td-hint">The day's biggest moves among 40 large US companies.</p>
+            <h3 class="mk-sub">Up the most</h3>
+            <anvil-component type="RepeatingPanel" name="gainers_panel" prop:item_template="Ticker_Desk.Items.QuoteRow" prop:role='["qr-list"]'></anvil-component>
+            <h3 class="mk-sub">Down the most</h3>
+            <anvil-component type="RepeatingPanel" name="losers_panel" prop:item_template="Ticker_Desk.Items.QuoteRow" prop:role='["qr-list"]'></anvil-component>
+          </section>
+          <section class="td-panel" id="mk-watch">
+            <div class="td-panel-head"><h2>Your watchlist</h2><a class="td-fn" href="#watch">W</a></div>
+            <anvil-component type="RepeatingPanel" name="watch_panel" prop:item_template="Ticker_Desk.Items.QuoteRow" prop:role='["qr-list"]'></anvil-component>
+            <div class="td-empty" anvil:name="watch_empty">
+              <p anvil:name="watch_guest">Keep the symbols you follow in one place. <a href="#auth/signup">Create a free account</a> or <a href="#auth">sign in</a>.</p>
+              <p anvil:name="watch_none">Nothing on your watchlist yet. Type a symbol and <b>W</b>, like <code>NVDA W</code>, or open <a href="#watch">your watchlist</a>.</p>
+            </div>
+          </section>
+          <section class="td-panel" id="mk-news">
+            <div class="td-panel-head"><h2>Headlines</h2><a class="td-fn" href="#news">N</a></div>
+            <anvil-component type="RepeatingPanel" name="news_panel" prop:item_template="Ticker_Desk.Items.NewsRow" prop:role='["nw-list", "nw-compact"]'></anvil-component>
+            <anvil-component type="Label" name="news_note" prop:role='["td-hint"]' prop:text="Loading headlines..."></anvil-component>
+          </section>
+        </aside>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

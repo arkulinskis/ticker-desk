@@ -1,0 +1,8 @@
+<div class="hd">
+  <anvil-component type="TextBox" name="symbol_box" prop:placeholder="Symbol" prop:role='["hd-sym"]' writeback:text="self.item['symbol']"></anvil-component>
+  <div class="hd-w">
+    <anvil-component type="TextBox" name="weight_box" prop:placeholder="Weight" prop:role='["hd-weight"]' writeback:text="self.item['weight']"></anvil-component>
+    <span class="hd-unit" aria-hidden="true">%</span>
+  </div>
+  <anvil-component type="Button" name="remove_button" prop:text="Remove" prop:role='["btn", "btn-icon", "btn-ghost", "ic-x"]'></anvil-component>
+</div>
