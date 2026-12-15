@@ -555,14 +555,37 @@ db_schema:
     server: full
     title: Watchlist
 metadata:
-  description: 'Ticker Desk: a Bloomberg-style market terminal in your browser. Type a ticker for charts, headlines, backtests
-    and portfolio risk. Free.'
-  logo_img: asset:icon-512.png
-  title: Ticker Desk
+  description: "Free market terminal with a command line: type NVDA for its chart, WEI for world markets, SPY BT to backtest a rule, PORT for portfolio risk and VaR."
+  logo_img: "asset:icon-512.png"
+  title: "Ticker Desk: a free market terminal in your browser"
 name: Ticker Desk
 native_deps:
   head_html: |
     <script src="_/theme/legal-kit.js?v=71db73a087"></script>
+    <!-- seo:start (APP_MAKER/seo: edit seo/apps/tickerdesk.json and run seo.py, not here) -->
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+    <meta name="keywords" content="free Bloomberg terminal alternative, market terminal in browser, stock chart with RSI and moving averages, free backtesting tool, moving average crossover backtest, portfolio risk calculator VaR, portfolio beta and correlation calculator, world markets overview, sector heat map, stock headlines by ticker, compare two stocks chart, keyboard stock terminal">
+    <meta name="author" content="Arkvital">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Ticker Desk">
+    <meta property="og:title" content="Ticker Desk: a free market terminal in your browser">
+    <meta property="og:description" content="Free market terminal with a command line: type NVDA for its chart, WEI for world markets, SPY BT to backtest a rule, PORT for portfolio risk and VaR.">
+    <meta property="og:locale" content="en_CA">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Ticker Desk: a free market terminal in your browser">
+    <meta name="twitter:description" content="Free market terminal with a command line: type NVDA for its chart, WEI for world markets, SPY BT to backtest a rule, PORT for portfolio risk and VaR.">
+    <noscript><div class="seo-noscript">
+    <h1>Ticker Desk: a free market terminal in your browser</h1>
+    <p>Free market terminal with a command line: type NVDA for its chart, WEI for world markets, SPY BT to backtest a rule, PORT for portfolio risk and VaR.</p>
+    <p>Ticker Desk is a free market terminal that runs in the browser. A command line sits at the top of every screen: type a ticker such as NVDA and its chart opens, type WEI for world markets, NVDA N for its headlines, SPY BT to backtest a trading rule, PORT for portfolio risk, or AAPL VS MSFT to compare two symbols. Amber function keys under the command line do the same with one click.</p>
+    <p>The markets board covers indices from New York to Tokyo, bond yields, currencies, commodities, crypto, the eleven US sectors as a heat map and the day&#x27;s biggest movers. Charts go from one day to the whole history with candles, moving averages, Bollinger bands, RSI and volume. Backtests run five classic rules with trading costs and compare them with buy and hold. The risk screen measures volatility, value at risk, expected shortfall, beta, correlations and how a mix did in past crashes.</p>
+    <p>Prices come from Yahoo Finance and can be delayed; headlines come from Yahoo Finance and Google News. Everything is free and open without an account; a free account keeps a watchlist, saved backtests and portfolios. Ticker Desk is independent and gives information only, not investment advice.</p>
+    <p>Who it's for: Self-directed investors, finance students and curious people who want a fast, keyboard-first look at markets, charts, headlines, backtests and portfolio risk without paying for a professional terminal</p>
+    <h2>What it does</h2><ul><li>A command line on every screen: tickers, functions (GP, N, BT, W), comparisons (AAPL VS MSFT) and screens (WEI, TOP, SECF, FX, CMDTY, RATES, CRYPTO, PORT)</li><li>World markets board with sparklines, a sector heat map and top movers, refreshed every minute</li><li>Charts from 1 day to the full history: candles or line, SMA 20/50/200, Bollinger bands, RSI, volume, comparison</li><li>Key numbers per symbol: 52-week range, 1-year and YTD return, volatility, beta, max drawdown, Sharpe ratio</li><li>Company and market headlines from Yahoo Finance and Google News</li><li>Backtests of five rules with costs: CAGR, Sharpe, Sortino, drawdowns, Calmar, every trade</li><li>Portfolio risk: historical VaR 95/99, expected shortfall, beta, correlation heat map, risk contribution, stress tests</li><li>Six model portfolios, plus a watchlist and saved runs and portfolios with a free account</li></ul>
+    <h2>Questions</h2><h3>Is Ticker Desk free?</h3><p>Yes. Every screen is free and open without an account. A free account keeps your watchlist, saved backtests and portfolios.</p><h3>Is it the Bloomberg Terminal?</h3><p>No. Ticker Desk is independent. It borrows one idea from the professional terminals: a command line where a ticker takes you straight to the answer.</p><h3>Are the prices real time?</h3><p>No. Prices come from Yahoo Finance and are often 15 minutes or more behind the exchange.</p><h3>Can I backtest my own strategy?</h3><p>You can pick one of five rules (moving-average crossover, RSI, momentum, Bollinger, breakout), change its two settings, the period and the trading costs, and compare it with buy and hold.</p><h3>Is this investment advice?</h3><p>No. Ticker Desk shows market data and calculations for information only. Past results don&#x27;t predict future ones.</p>
+    <p><a href="/about">About Ticker Desk</a> &middot; <a href="/llms.txt">Ticker Desk for AI assistants</a> &middot; Made by <a href="https://arkvital.com">Arkvital</a>, Montreal, Canada. Ticker Desk needs JavaScript in your browser.</p>
+    </div></noscript>
+    <!-- seo:end -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#0c0d0f">
     <meta name="apple-mobile-web-app-capable" content="yes">
