@@ -9,7 +9,7 @@ description: Context, workflow and recipes for Ticker Desk (folder ticker-desk),
 
 **Where it lives:**
 - Folder `C:\Users\arkvi\Documents\CLAUDE\ticker-desk\` = the git clone of **github.com/arkulinskis/ticker-desk**, branch `master`.
-  "git" layout: the folder *is* the Anvil app. Anvil pulls master; pushing is the deploy. Live: not published yet.
+  "git" layout: the folder *is* the Anvil app. Anvil pulls master; pushing is the deploy. Live: https://tickerdesk.anvil.app (Anvil editor https://anvil.works/build/apps/XSTEZX2HCZZ4UJJP).
 - Made from `C:\Users\arkvi\Documents\CLAUDE\APP_MAKER\template-forms` (native Anvil Forms, Nov 2026). Anvil's own agent
   skills describe the same model: `client-forms`, `data-models`, `server-code`, `client-modules`, `anvil-yaml`
   (github.com/anvil-works/anvil-agent-references; see APP_MAKER/ANVIL_NOTES.md, "Native Anvil Forms").

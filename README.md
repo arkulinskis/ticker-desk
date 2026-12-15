@@ -7,7 +7,8 @@ Finance prices, Yahoo Finance + Google News headlines). Built on [Anvil](https:/
 (Python + HTML templates, a layout, custom components, RepeatingPanels) with one JavaScript SVG chart engine.
 
 - **App repo:** github.com/arkulinskis/ticker-desk (branch `master`). Anvil pulls `master`.
-- **Live:** not published yet (planned `https://tickerdesk.anvil.app`)
+- **Live:** https://tickerdesk.anvil.app
+- **Anvil editor:** https://anvil.works/build/apps/XSTEZX2HCZZ4UJJP
 
 ## What it does
 
