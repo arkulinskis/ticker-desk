@@ -18,7 +18,7 @@ Finance prices, Yahoo Finance + Google News headlines). Built on [Anvil](https:/
 typing (arrow keys), history of the last 30 commands, amber function keys (WEI GP N BT PORT W HELP) and a New York
 clock with the session state.
 
-**World markets (#markets, WEI):** board of ~60 instruments in 7 groups (Americas, Europe, Asia-Pacific, rates,
+**World markets (#markets, WEI):** board of 38 instruments in 7 groups (Americas, Europe, Asia-Pacific, rates,
 currencies, commodities, crypto) with last, change, % and an intraday sparkline; sector heat map (11 SPDR ETFs);
 top movers among 40 US large caps; your watchlist; market headlines. Refreshes every minute while open.
 
