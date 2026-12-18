@@ -72,7 +72,7 @@ SEO = {
    "No. Ticker Desk shows market data and calculations for information only. Past results don't predict future ones."
   ]
  ],
- "site": "https://tickerdesk.anvil.app",
+ "site": "https://tickerdesk.arvioffice.com",
  "updated": "2026-12-15",
  "icon": "icon-512.png",
  "colors": {

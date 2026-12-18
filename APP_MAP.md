@@ -6,7 +6,7 @@
 around them with an offset instead of whole files.
 
 **What it is:** Free market terminal with a command line: type NVDA for its chart, WEI for world markets, SPY BT to backtest a rule, PORT for portfolio risk and VaR.
-**Live:** https://tickerdesk.anvil.app · **Repo:** github.com/arkulinskis/ticker-desk · **Layout:** native Anvil Forms · **Deploy:** master
+**Live:** https://tickerdesk.arvioffice.com · **Repo:** github.com/arkulinskis/ticker-desk · **Layout:** native Anvil Forms · **Deploy:** master
 **Guide** (workflow, design rules, product knowledge): `.claude/skills/tickerdesk/SKILL.md`
 
 ## How to change it
