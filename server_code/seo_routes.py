@@ -73,7 +73,7 @@ SEO = {
   ]
  ],
  "site": "https://tickerdesk.arvioffice.com",
- "updated": "2026-12-15",
+ "updated": "2026-12-18",
  "icon": "icon-512.png",
  "colors": {
   "bg": "#0c0d0f",
