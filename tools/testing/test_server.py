@@ -374,6 +374,7 @@ hol = Clock.holidays(2026)
 assert len(hol) == 10 and hol[dt.date(2026, 12, 25)] == "Christmas Day" and hol[dt.date(2026, 7, 3)] == "Independence Day"
 assert dt.date(2026, 4, 3) in hol and dt.date(2026, 11, 26) in hol and dt.date(2026, 5, 25) in hol
 eve = dt.datetime(2026, 12, 24, 18, 0, tzinfo=UTC).timestamp()
+assert Clock.trading_day(dt.date(2026, 12, 27)) == dt.date(2026, 12, 24) and Clock.trading_day(dt.date(2026, 4, 17)) == dt.date(2026, 4, 17)
 wk = {"t": [0, 7 * 86400, 10 * 86400], "o": [1, 2, 5], "h": [3, 6, 5], "l": [1, 2, 4], "c": [2, 4, 5], "v": [9, 8, 3], "a": [2, 4, 5]}
 one = M["Feed"]._one_last_bar({k: list(v) for k, v in wk.items()}, "1wk")
 assert one == {"t": [0, 7 * 86400], "o": [1, 2], "h": [3, 6], "l": [1, 2], "c": [2, 5], "v": [9, 8], "a": [2, 5]}, "the live bar joins its week"

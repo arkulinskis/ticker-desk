@@ -51,6 +51,13 @@ def holidays(y):
     return out
 
 
+def trading_day(day):
+    """The day itself, or the last New York trading day before it."""
+    while day.weekday() > 4 or day in holidays(day.year):
+        day -= dt.timedelta(days=1)
+    return day
+
+
 def early_close(day):
     """True on the short days (New York closes at 13:00): the day after Thanksgiving, 24 December, 3 July."""
     if day.weekday() > 4 or day in holidays(day.year):

@@ -453,7 +453,7 @@ def ledger_example(base="USD"):
     if C.rate_limited("ledger", 40, 600):
         return C.fail(Markets.LIMIT)
     today = C.now().date()
-    trades: list = [{"symbol": s, "side": side, "shares": n, "price": None, "fee": 0.0, "date": (today - dt.timedelta(days=ago)).isoformat()}
+    trades: list = [{"symbol": s, "side": side, "shares": n, "price": None, "fee": 0.0, "date": Clock.trading_day(today - dt.timedelta(days=ago)).isoformat()}
               for s, side, n, ago in EXAMPLE]
     r = report(trades, _base(base))
     if r.get("ok"):
