@@ -389,7 +389,8 @@
     });
     var ro = T(svg, L + 2, 14, '', { fill: P.ink, class: 'td-t td-read' });
     function readout(i) {
-      ro.textContent = isoLabel(d.d[i], true) + '   ' + series.map(function (s) { return s.name + ' ' + (cash ? (Math.round(s.y[i]) < 0 ? '-' : '') + (o.sign || '') + fmt(Math.abs(s.y[i]), 0) : pct(s.y[i], 1)); }).join('   ');
+      var tight = phone && cash;                      // a phone line has room for the amounts, not for the long name
+      ro.textContent = (tight ? '' : isoLabel(d.d[i], true) + '   ') + series.map(function (s) { return (tight ? s.name.replace('Same cash in ', '') : s.name) + ' ' + (cash ? (Math.round(s.y[i]) < 0 ? '-' : '') + (o.sign || '') + fmt(Math.abs(s.y[i]), 0) : pct(s.y[i], 1)); }).join('   ');
     }
     readout(n - 1);
     var vline = S('line', { y1: TOP, y2: TOP + plotH, stroke: P.muted, 'stroke-dasharray': '3 3', visibility: 'hidden' }, svg);

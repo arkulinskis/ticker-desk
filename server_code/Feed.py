@@ -140,7 +140,24 @@ def _meta(m):
             "regularMarketTime", "chartPreviousClose", "previousClose", "regularMarketDayHigh", "regularMarketDayLow",
             "regularMarketVolume", "fiftyTwoWeekHigh", "fiftyTwoWeekLow", "longName", "shortName", "exchangeTimezoneName",
             "gmtoffset", "priceHint"]
-    return {k: m.get(k) for k in keep if m.get(k) is not None}
+    return _true_prev({k: m.get(k) for k in keep if m.get(k) is not None}, m.get("regularMarketChangePercent"))
+
+
+def _true_prev(meta, pct):
+    """Once a session is over Yahoo rolls the "previous close" of futures, yields and some indices forward to the last
+    price, so the day's move reads 0.00% (gold on 24 Dec 2026: really +0.78%). Yahoo's own percentage, when it sends one,
+    gives the real previous close back. When that is 0 too and the last trade is over 90 minutes old, the move is unknown
+    and the desk shows no change instead of a zero."""
+    last, prev = meta.get("regularMarketPrice"), meta.get("chartPreviousClose")
+    if not last or prev != last:
+        return meta
+    old = C.now().timestamp() - (meta.get("regularMarketTime") or 0) > 5400
+    if pct:
+        meta["chartPreviousClose"] = meta["previousClose"] = _r(last / (1 + pct / 100), 6)
+    elif old:
+        meta.pop("chartPreviousClose", None)
+        meta.pop("previousClose", None)
+    return meta
 
 
 # ------------------------------------------------------------------------------------------------ prices
@@ -267,7 +284,7 @@ def spark(symbols):
     for i in range(0, len(symbols), 20):
         batch = symbols[i:i + 20]
         try:
-            data, fetched, st = _cached("spark2:" + ",".join(batch), 60, lambda b=batch: _fetch_spark(b))
+            data, fetched, st = _cached("spark3:" + ",".join(batch), 60, lambda b=batch: _fetch_spark(b))
         except (FeedDown, NotFound):
             failed += 1
             continue

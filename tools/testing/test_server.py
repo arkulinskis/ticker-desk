@@ -374,6 +374,11 @@ hol = Clock.holidays(2026)
 assert len(hol) == 10 and hol[dt.date(2026, 12, 25)] == "Christmas Day" and hol[dt.date(2026, 7, 3)] == "Independence Day"
 assert dt.date(2026, 4, 3) in hol and dt.date(2026, 11, 26) in hol and dt.date(2026, 5, 25) in hol
 eve = dt.datetime(2026, 12, 24, 18, 0, tzinfo=UTC).timestamp()
+gold = {"regularMarketPrice": 3646.7, "chartPreviousClose": 3646.7, "previousClose": 3646.7, "regularMarketTime": 1000}
+assert abs(3646.7 / M["Feed"]._meta(dict(gold, regularMarketChangePercent=0.777))["chartPreviousClose"] - 1.00777) < 1e-6, "a rolled previous close"
+q0 = M["Markets"].quote_row("^VIX", M["Feed"]._meta(dict(gold, regularMarketChangePercent=0.0)), [])
+assert q0["pct"] is None and q0["pct_s"] == "–", "an unknown move is never shown as 0.00%"
+assert M["Feed"]._meta(dict(gold, regularMarketTime=M["common"].now().timestamp()))["chartPreviousClose"] == 3646.7, "a real zero stays"
 assert Clock.day_words([eve], dt.datetime(2026, 12, 25, 16, 0, tzinfo=UTC)) == "on 24 Dec", "a holiday never says today"
 assert Clock.day_words([eve, None], dt.datetime(2026, 12, 24, 20, 0, tzinfo=UTC)) == "today" and Clock.day_words([]) == "at the last prices"
 st = Clock.status(dt.datetime(2026, 12, 25, 16, 0, tzinfo=UTC))
