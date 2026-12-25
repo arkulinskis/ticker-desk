@@ -1021,7 +1021,7 @@ a.td-fn:hover { background: var(--c-amber); color: var(--c-brand-ink); }
 .rl-tile.down { background: color-mix(in srgb, var(--c-down) var(--k), var(--c-surface)); }
 .rl-tile b { font-size: .9rem; }
 .rl-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px 24px; flex-wrap: wrap; }
-.rl-read { margin: 0; flex: 1 1 340px; min-height: 2.6em; display: block; color: var(--c-muted); font-size: .875rem; line-height: 1.3; align-content: center; }
+.rl-read { margin: 0; max-width: 68ch; flex: 1 1 340px; min-height: 2.6em; display: block; color: var(--c-muted); font-size: .875rem; line-height: 1.3; align-content: center; }
 .rl-read b { font-family: var(--font-mono); color: var(--c-ink); }
 .rl-num { font: 600 .875rem/1.3 var(--font-mono); white-space: pre-wrap; }
 .rl-ctl { display: flex; align-items: center; gap: 10px; flex: 0 1 460px; min-width: 0; }
@@ -1158,7 +1158,7 @@ a.hl:hover { background: var(--c-surface-2); }
 .anvil-role-tl-list { max-height: 460px; overflow-y: auto; }
 .ho-how { margin-top: 44px; border-top: 1px solid var(--c-line); padding: 14px 0; }
 .ho-how summary { cursor: pointer; font-weight: 700; }
-.ho-how ul { margin: 14px 0 0; padding-left: 18px; display: grid; gap: 8px; max-width: 82ch; color: var(--c-muted); }
+.ho-how ul { margin: 14px 0 0; padding-left: 18px; display: grid; gap: 8px; max-width: 68ch; color: var(--c-muted); }
 .ho-how b { color: var(--c-ink); }
 .imp .td-field { margin-top: 14px; }
 .ui .anvil-role-imp-text { min-height: 130px; font-family: var(--font-mono); font-size: .82rem; }
@@ -1201,6 +1201,7 @@ a.hl:hover { background: var(--c-surface-2); }
 .nl-parts dd { margin: 0; color: var(--c-muted); }
 .lp-faq details { background: none; border: 0; border-top: 1px solid var(--c-line); padding: 4px 0; }
 .lp-faq { gap: 0; margin: 0; }
+.lp-faq details p { max-width: 68ch; }
 .lp-band { background: none; border: 0; border-top: 2px solid var(--c-amber); box-shadow: none; padding: 34px 0; }
 @media (max-width: 1000px) { .nl-parts { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 860px) { .nh-copy, .nl-split { grid-template-columns: minmax(0, 1fr); } .nh { padding-top: 24px; } .nh-relief { min-height: 440px; } }
