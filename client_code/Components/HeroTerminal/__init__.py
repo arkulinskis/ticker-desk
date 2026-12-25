@@ -19,5 +19,5 @@ class HeroTerminal(HeroTerminalTemplate):
         self._done = True
         d = state.call_quiet("get_hero")
         if d:
-            self.asof.text = "LIVE DATA"
+            self.asof.text = "YAHOO DATA"
             td.draw(td.node(self.stage), "hero", d)
