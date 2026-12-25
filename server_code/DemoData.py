@@ -7,6 +7,7 @@ is_demo=True, so remove() deletes exactly what load() added. Portfolios are well
 """
 import datetime as dt
 
+import anvil.tables as tables
 from anvil.tables import app_tables
 
 from . import common as C
@@ -30,6 +31,14 @@ def state():
 
 def ensure_loaded():
     """Call from the app's main data callables: loads the demo once, unless an admin removed it."""
+    if state() == "never":
+        _load_once()
+
+
+@tables.in_transaction
+def _load_once():
+    """Two first visitors in the same second must not load the models twice: the second one's transaction is retried
+    and then finds the mark."""
     if state() == "never":
         load()
 

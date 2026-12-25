@@ -15,8 +15,8 @@
       <anvil-component type="Label" name="error" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
 
       <section class="mk-relief" id="mk-map" aria-labelledby="mk-map-h">
-        <div class="td-panel-head"><h2 id="mk-map-h">40 large US companies today</h2><span class="td-fn">MAP</span></div>
-        <anvil-component type="Ticker_Desk.Components.Relief" name="relief" prop:label="3D map of 40 large US companies by today's change. The biggest moves are listed as text under Top movers."></anvil-component>
+        <div class="td-panel-head"><h2 id="mk-map-h" anvil:name="map_title">40 large US companies</h2><span class="td-fn">MAP</span></div>
+        <anvil-component type="Ticker_Desk.Components.Relief" name="relief" prop:label="3D map of 40 large US companies by the day's change. The biggest moves are listed as text under Top movers."></anvil-component>
       </section>
 
       <div class="mk-grid">
@@ -25,15 +25,15 @@
         </div>
         <aside class="mk-side">
           <section class="td-panel" id="mk-sectors">
-            <div class="td-panel-head"><h2>Sectors today</h2><span class="td-fn">SECF</span></div>
+            <div class="td-panel-head"><h2 anvil:name="sectors_title">Sectors</h2><span class="td-fn">SECF</span></div>
             <anvil-component type="RepeatingPanel" name="sectors_panel" prop:item_template="Ticker_Desk.Items.SectorTile" prop:role='["mk-heat"]'></anvil-component>
           </section>
           <section class="td-panel" id="mk-movers">
-            <div class="td-panel-head"><h2>Top movers</h2><span class="td-fn">TOP</span></div>
+            <div class="td-panel-head"><h2 anvil:name="movers_title">Top movers</h2><span class="td-fn">TOP</span></div>
             <p class="td-hint">The day's biggest moves among 40 large US companies.</p>
-            <h3 class="mk-sub">Up the most</h3>
+            <h3 class="mk-sub" anvil:name="up_title">Up the most</h3>
             <anvil-component type="RepeatingPanel" name="gainers_panel" prop:item_template="Ticker_Desk.Items.QuoteRow" prop:role='["qr-list"]'></anvil-component>
-            <h3 class="mk-sub">Down the most</h3>
+            <h3 class="mk-sub" anvil:name="down_title">Down the most</h3>
             <anvil-component type="RepeatingPanel" name="losers_panel" prop:item_template="Ticker_Desk.Items.QuoteRow" prop:role='["qr-list"]'></anvil-component>
           </section>
           <section class="td-panel" id="mk-watch">

@@ -42,6 +42,12 @@ class Markets(MarketsTemplate):
         self.sectors_panel.items = d["sectors"]
         self.gainers_panel.items = d["gainers"]
         self.losers_panel.items = d["losers"]
+        day = d["day"]
+        state.set_text(self.map_title, "40 large US companies " + day)
+        state.set_text(self.sectors_title, "Sectors " + day)
+        state.set_text(self.movers_title, "Top movers " + day)
+        state.set_text(self.up_title, "Up the most" if d["gainers"] else "None of the 40 rose")
+        state.set_text(self.down_title, "Down the most" if d["losers"] else "None of the 40 fell")
         st = d["status"]
         self.session.text = st["label"]
         self.session.role = ["td-chip", "td-open"] if st["open"] else ["td-chip"]

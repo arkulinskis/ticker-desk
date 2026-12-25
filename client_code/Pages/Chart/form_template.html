@@ -32,7 +32,7 @@
       </div>
 
       <div class="ch-body" anvil:name="body">
-        <div class="ch-main td-panel">
+        <div class="ch-main td-panel" anvil:name="main_box">
           <div class="ch-tools">
             <div class="ui-seg ch-ranges" role="group" aria-label="Time range">
               <button type="button" data-range="1D" anvil:name="r_1d" anvil:on-dom:click="self.range_click">1D</button>
@@ -69,13 +69,18 @@
             <div class="cl cl-head" aria-hidden="true"><span>Best first</span><span>Change</span><span>With dividends</span><span>Largest drop</span><span></span></div>
             <anvil-component type="RepeatingPanel" name="compare_panel" prop:item_template="Ticker_Desk.Items.CompareLine" prop:role='["cl-list"]'></anvil-component>
           </div>
+          <section class="td-panel ch-news">
+            <div class="td-panel-head"><h2>Latest headlines</h2><a class="td-fn" anvil:name="news_fn" href="#news">N</a></div>
+            <anvil-component type="RepeatingPanel" name="news_panel" prop:item_template="Ticker_Desk.Items.NewsRow" prop:role='["nw-list", "nw-compact"]'></anvil-component>
+            <anvil-component type="Label" name="news_note" prop:role='["td-hint"]' prop:text="Loading headlines..."></anvil-component>
+          </section>
         </div>
         <aside class="ch-side">
           <section class="td-panel" id="ch-notes">
             <div class="td-panel-head"><h2>Your notes</h2><span class="td-fn">NOTE</span></div>
             <div anvil:name="note_form">
               <anvil-component type="TextArea" name="note_box" prop:placeholder="Why are you watching or holding this?" prop:role='["nt-box"]'></anvil-component>
-              <anvil-component type="Button" name="note_button" prop:text="Save with today's price" prop:role='["btn", "btn-sm"]'></anvil-component>
+              <anvil-component type="Button" name="note_button" prop:text="Save with the latest price" prop:role='["btn", "btn-sm"]'></anvil-component>
             </div>
             <anvil-component type="RepeatingPanel" name="notes_panel" prop:item_template="Ticker_Desk.Items.NoteLine" prop:role='["nt-list"]'></anvil-component>
             <p class="td-hint" anvil:name="notes_guest"><a href="#auth/signup">Create a free account</a> to keep dated notes on a ticker. Each one remembers the price of its day and gets a flag on the chart.</p>
@@ -84,11 +89,6 @@
             <div class="td-panel-head"><h2>Key numbers</h2><span class="td-fn">DES</span></div>
             <anvil-component type="RepeatingPanel" name="stats_panel" prop:item_template="Ticker_Desk.Items.StatRow" prop:role='["kv-list"]'></anvil-component>
             <anvil-component type="Label" name="stats_note" prop:role='["td-hint"]' prop:text="Working out the numbers..."></anvil-component>
-          </section>
-          <section class="td-panel">
-            <div class="td-panel-head"><h2>Latest headlines</h2><a class="td-fn" anvil:name="news_fn" href="#news">N</a></div>
-            <anvil-component type="RepeatingPanel" name="news_panel" prop:item_template="Ticker_Desk.Items.NewsRow" prop:role='["nw-list", "nw-compact"]'></anvil-component>
-            <anvil-component type="Label" name="news_note" prop:role='["td-hint"]' prop:text="Loading headlines..."></anvil-component>
           </section>
         </aside>
       </div>

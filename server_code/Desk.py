@@ -252,7 +252,11 @@ def list_portfolios():
     """Model portfolios for everyone + the member's own."""
     DemoData.ensure_loaded()
     me = C.me()
-    models = [_portfolio(r, me) for r in app_tables.portfolios.search(tables.order_by("created"), is_model=True)]
+    models, seen = [], set()
+    for r in app_tables.portfolios.search(tables.order_by("created"), is_model=True):
+        if r["name"] not in seen:  # an older version could load the models twice when two people came first
+            seen.add(r["name"])
+            models.append(_portfolio(r, me))
     mine = [_portfolio(r, me) for r in app_tables.portfolios.search(tables.order_by("updated", ascending=False), owner=me)
             if not r["is_model"]] if me else []
     return {"models": models, "mine": mine}

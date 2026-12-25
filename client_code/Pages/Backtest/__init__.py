@@ -117,7 +117,7 @@ class Backtest(BacktestTemplate):
         self.results.visible = True
         self.result_title.text = "%s · %s" % (d["symbol"], d["strategy_name"])
         state.heading(self.result_title, 2)
-        self.result_sub.text = "%s. %s to %s, %s costs per trade. %s now." % (
+        self.result_sub.text = "%s %s to %s, %s costs per trade. %s now." % (
             d["rule"], d["start"], d["end"], "%g bp" % d["cost"], "In the market" if d["in_market"] else "In cash")
         self.stale_note.visible = bool(d.get("stale"))
         self.stale_note.text = "The price feed was slow: this uses an older copy of the prices."

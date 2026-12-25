@@ -13,17 +13,28 @@ Finance prices, Yahoo Finance + Google News headlines). Built on [Anvil](https:/
 ## What it does
 
 **Command line** (header, every page; start typing anywhere): symbols (`AAPL`, `^GSPC`, `EURUSD=X`, `BTC-USD`,
-`SHEL.L`), symbol + function (`NVDA GP/N/BT/W`), comparisons (`AAPL VS MSFT`, `COMP AAPL MSFT`), screens (`WEI`,
-`TOP`, `SECF`, `FX`, `CMDTY`, `RATES`, `CRYPTO`, `N`, `W`, `PORT`, `BT`, `HELP`), `FIND <name>`. Suggestions while
-typing (arrow keys), history of the last 30 commands, amber function keys (WEI GP N BT PORT W HELP) and a New York
+`SHEL.L`), symbol + function (`NVDA GP/N/BT/W/NOTE`), comparisons of two to six symbols (`AAPL VS MSFT VS GOOGL`,
+`COMP AAPL MSFT`), `$W` for a ticker spelled like a command, screens (`WEI`, `MAP`, `HOLD`, `TOP`, `SECF`, `FX`, `CMDTY`, `RATES`, `CRYPTO`, `N`, `W`, `PORT`, `BT`, `HELP`), `FIND <name>`. A starter list on focus,
+the functions of a ticker as soon as it is typed, suggestions while
+typing (arrow keys), history of the last 30 commands, amber function keys (WEI GP N BT HOLD PORT W HELP) and a New York
 clock with the session state.
 
 **World markets (#markets, WEI):** board of 38 instruments in 7 groups (Americas, Europe, Asia-Pacific, rates,
 currencies, commodities, crypto) with last, change, % and an intraday sparkline; sector heat map (11 SPDR ETFs);
 top movers among 40 US large caps; your watchlist; market headlines. Refreshes every minute while open.
+On top, the **market relief** (MAP), a 3D treemap of 40 large US companies: tile size = money traded, the flat ground = the
+previous close, gains rise and losses sink, a slider replays the day, a click opens the chart. Without WebGL the same
+tiles are flat links. Every price on the desk carries its own time ("12 min ago", "24 Dec, 13:00") and the clock knows
+the New York holidays and short days.
+
+**Holdings (#holdings, HOLD):** type or import (CSV) your buys and sells; the page works out what they are worth and what
+they made, split into price, dividends and exchange rates, with later splits, pence quotes and first-in-first-out sells
+handled; worth against the money put in and against the same cash in SPY; dividends by year; export to CSV. Guests see
+a labelled example and can keep trades in their browser, then move them to an account.
 
 **Charts (#chart/SYM[/RANGE[/COMPARE]], GP):** 1D to MAX, candles or line, SMA 20/50/200, Bollinger bands, RSI pane,
-volume, crosshair readout, comparison with a second symbol as % change; quote header; key numbers (day range, 52-week
+volume, crosshair readout, comparison of up to six symbols from the first day they all have a price (with dividends and largest
+drop in a table); dated notes that keep the price of their day and put a flag on the chart (members); quote header; key numbers (day range, 52-week
 range, volume, 1-year and YTD return, volatility, beta to the S&P 500, max drawdown, Sharpe, RSI); latest headlines;
 Watch button. Chart settings remembered per browser. Unknown symbols get a friendly page with a search link.
 
@@ -40,12 +51,14 @@ shortfall in dollars; growth and drawdown charts; per-holding return, volatility
 heat map; stress tests (2018 Q4, Covid crash, 2022 bear market, 2025 tariff shock) and the five worst days. Six model
 portfolios for everyone; members save their own.
 
-**Watchlist (#watch, W, members):** add several symbols at once, live quotes, remove, five starters.
+**Watchlist (#watch, W, members):** add several symbols at once, live quotes, its own relief, notes, five starters, and
+price levels (above / below) that also catch a cross while you were away. Levels are checked when the list is opened
+and while it stays open; no email or phone message is sent.
 
 **Find (#find/QUERY)** symbol search by name; **Commands (#help)** the full command list and data notes.
 
 **Data:** server-side only (Feed.py), cached in `market_cache` (1 min quotes to 1 day searches), the last good copy is
-served marked as older when a feed is slow. Admin can clear the cache. Nothing here is investment advice.
+served marked as older when a feed is slow. After a 429 the desk stops asking Yahoo for two minutes and says so. Admin can clear the cache. Nothing here is investment advice.
 
 ## Setting it up in Anvil (once)
 

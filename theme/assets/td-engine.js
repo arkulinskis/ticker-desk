@@ -357,7 +357,7 @@
     var svg = svgFor(st, W, H, o.label), n = d.d.length;
     if (!n) return;
     var dd = d.mode === 'dd', cash = d.mode === 'money';
-    var say = function (v, places) { return cash ? (o.sign || '') + (Math.abs(v) >= 1e4 ? big(v) : fmt(v, 0)) : pct(v, places); };
+    var say = function (v, places) { return cash ? (Math.round(v) < 0 ? '-' : '') + (o.sign || '') + (Math.abs(v) >= 1e4 ? big(Math.abs(v)) : fmt(Math.abs(v), 0)) : pct(v, places); };
     var series = d.series.map(function (s) {
       return { name: s.name, color: P[s.role] || P.brand, y: s.y.map(function (v) { return dd || cash ? v : v - 1; }), width: s.role === 'brand' ? 2 : 1.4 };
     }).filter(function (s) { return s.y.length === n; });
@@ -389,7 +389,7 @@
     });
     var ro = T(svg, L + 2, 14, '', { fill: P.ink, class: 'td-t td-read' });
     function readout(i) {
-      ro.textContent = isoLabel(d.d[i], true) + '   ' + series.map(function (s) { return s.name + ' ' + (cash ? (o.sign || '') + fmt(s.y[i], 0) : pct(s.y[i], 1)); }).join('   ');
+      ro.textContent = isoLabel(d.d[i], true) + '   ' + series.map(function (s) { return s.name + ' ' + (cash ? (Math.round(s.y[i]) < 0 ? '-' : '') + (o.sign || '') + fmt(Math.abs(s.y[i]), 0) : pct(s.y[i], 1)); }).join('   ');
     }
     readout(n - 1);
     var vline = S('line', { y1: TOP, y2: TOP + plotH, stroke: P.muted, 'stroke-dasharray': '3 3', visibility: 'hidden' }, svg);

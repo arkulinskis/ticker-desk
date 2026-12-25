@@ -25,7 +25,7 @@
     log.push((w > vw + 1 ? 'WIDE ' : 'ok   ') + hash + ' (' + w + ')');
   }
   try {
-    for (const h of ['#landing', '#auth', '#auth/signup', '#markets', '#chart/NVDA', '#news', '#find/apple', '#help', '#backtest/SPY', '#risk']) await check(h);  // add the app's public pages
+    for (const h of ['#landing', '#auth', '#auth/signup', '#markets', '#chart/NVDA', '#news', '#find/apple', '#help', '#backtest/SPY', '#risk', '#holdings']) await check(h);  // add the app's public pages
     // sign up so the member pages can be checked too
     location.hash = '#auth/signup';
     await until(() => window.UI_READY && $$('.au-card input').length >= 3, 'sign-up form');

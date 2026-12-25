@@ -356,7 +356,9 @@ def report(trades, base):
         x["weight"], x["weight_s"] = w, Markets.fmt_pct(w, 1, False) if x["open"] else ""
     total = tot["price"] + tot["fx"] + tot["div"]
     start = min(d for d, _x in flows)
-    per_year = yearly(flows + [(today, tot["value"])]) if (today - start).days >= 365 else None
+    end = today if any(x["open"] for x in rows) else max(d for d, _x in flows)
+    # a yearly rate only when the money was at work for a year: 3% in two months is not "19% per year"
+    per_year = yearly(flows + [(today, tot["value"])]) if (end - start).days >= 365 else None
     curve = _curve(pos, spy_flows, rate, today, start.isoformat())
     spark_of = {s: quotes.get(s) for s in syms}
     relief = Markets.relief([(x, spark_of[x["symbol"]], x["value"]) for x in rows if x["open"]], "Bigger tile = more of your money in it",

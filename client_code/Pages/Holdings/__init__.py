@@ -86,7 +86,7 @@ class Holdings(HoldingsTemplate):
         self.value.text = h["value_s"]
         self.total.text = "%s (%s)" % (h["total_s"], h["total_pct_s"])
         self.total.role = ["ho-total", "t-" + h["total_tone"]]
-        self.facts.text = "You paid %s since %s. %s%s today." % (
+        self.facts.text = "You paid %s since %s. %s%s since the previous close." % (
             h["paid_s"], _nice(h["since"]), "That is %s per year. " % h["year_s"] if h["year_s"] else "", h["day_s"])
         for name, label, bar in (("price", self.price, self.bar_price), ("div", self.div, self.bar_div), ("fx", self.fx, self.bar_fx)):
             label.text = h[name + "_s"]

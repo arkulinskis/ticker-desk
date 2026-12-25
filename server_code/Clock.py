@@ -78,6 +78,16 @@ def status(now=None):
     return {"open": is_open, "label": label, "ny_time": ny.strftime("%H:%M"), "why": why}
 
 
+def day_words(times, now=None):
+    """"today" when the newest of these New York trades is from today, else "on 24 Dec": so a holiday never says today."""
+    times = [int(t) for t in times if t]
+    if not times:
+        return "at the last prices"
+    now = now or C.now()
+    d = ny_now(dt.datetime.fromtimestamp(max(times), dt.timezone.utc)).date()
+    return "today" if d == ny_now(now).date() else "on %d %s" % (d.day, MONTHS[d.month - 1])
+
+
 def age(meta, now=None):
     """How old a quote is: {"at": epoch, "age_s": "12 min ago" or "24 Dec, 16:00" (exchange time), "old": over 5 days}."""
     t = meta.get("regularMarketTime")

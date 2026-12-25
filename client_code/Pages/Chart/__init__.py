@@ -82,6 +82,7 @@ class Chart(ChartTemplate):
         c = anvil.server.call("get_compare", [self.sym] + self.cmp, self.rng)
         ok = bool(c.get("ok"))
         self.price_view.visible, self.multi_view.visible, self.compare_table.visible = not ok, ok, ok
+        state.set_attr(self.main_box, "data-compare", "1" if ok else "0")
         if not ok:
             state.toast(c.get("error") or "These can't be compared right now.", "error")
             return

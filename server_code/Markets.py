@@ -146,7 +146,7 @@ def relief(items, size_note, size_text=Money.big_usd):
     return Feed.dumps({"tiles": out, "note": size_note}) if out else ""
 
 
-TRADED_NOTE = "Bigger tile = more money changed hands today"
+TRADED_NOTE = "Bigger tile = more money changed hands"
 
 
 # ------------------------------------------------------------------------------------------------ the board
@@ -175,7 +175,8 @@ def get_markets():
     rows = [q for g in groups for q in g["rows"]] + sectors + movers
     relief_json = relief([(m, data[m["symbol"]], Money.traded(data[m["symbol"]]["meta"], {"USD": 1.0})) for m in movers], TRADED_NOTE)
     movers.sort(key=lambda m: m["pct"], reverse=True)
-    return C.ok(groups=groups, sectors=sectors, gainers=movers[:5], losers=list(reversed(movers[-5:])),
+    return C.ok(groups=groups, sectors=sectors, gainers=[m for m in movers if m["pct"] > 0][:5],
+                losers=[m for m in reversed(movers) if m["pct"] < 0][:5], day=Clock.day_words([m["at"] for m in movers]),
                 fetched=fetched, stale=stale, partial=failed > 0, status=Clock.status(), ages=ages(rows), relief=relief_json,
                 paused=Feed.paused())
 
@@ -355,8 +356,8 @@ def get_stats(symbol):
     rows = [
         ("Price from", Clock.age(m)["age_s"], "warn" if Clock.age(m)["old"] else ""),
         ("Previous close", fmt_num(day_prev(sym, m, prices), pl), ""),
-        ("Day range", "%s – %s" % (fmt_num(m.get("regularMarketDayLow"), pl), fmt_num(m.get("regularMarketDayHigh"), pl)), ""),
-        ("52-week range", "%s – %s" % (fmt_num(m.get("fiftyTwoWeekLow") or (min(year) if year else None), pl),
+        ("Day range", "%s to %s" % (fmt_num(m.get("regularMarketDayLow"), pl), fmt_num(m.get("regularMarketDayHigh"), pl)), ""),
+        ("52-week range", "%s to %s" % (fmt_num(m.get("fiftyTwoWeekLow") or (min(year) if year else None), pl),
                                        fmt_num(m.get("fiftyTwoWeekHigh") or (max(year) if year else None), pl)), ""),
         ("Volume", fmt_big(m.get("regularMarketVolume")) if m.get("regularMarketVolume") else "–", ""),
         ("Return, 1 year", fmt_pct(s.get("total")), tone(s.get("total"))),

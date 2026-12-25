@@ -87,7 +87,7 @@
     st = root.__tdr = { data: data, root: root, step: data.times.length, playing: 0 };
     root.textContent = '';
     root.setAttribute('role', 'group');
-    root.setAttribute('aria-label', opts.label || 'Map of today\'s changes');
+    root.setAttribute('aria-label', opts.label || 'Map of the day\'s changes');
     var stage = el('div', 'rl-stage', root), still = el('div', 'nd-still rl-flat', stage);
     var bar = el('div', 'rl-bar', root), read = el('p', 'rl-read', bar), ctl = el('div', 'rl-ctl', bar);
     var play = el('button', 'rl-play', ctl, 'Replay the day'); play.type = 'button';
@@ -256,7 +256,7 @@
         if (st.stage) st.stage.redraw();
       };
       function fit() {                                  // the closest camera that shows the whole plate
-        var pitch = ctx.small ? 1.1 : 1.02, dir = new T.Vector3(0, Math.sin(pitch), Math.cos(pitch)), lo = 8, hi = 95, v = new T.Vector3();
+        var pitch = ctx.small ? 1.22 : 1.14, dir = new T.Vector3(0, Math.sin(pitch), Math.cos(pitch)), lo = 8, hi = 95, v = new T.Vector3();
         var X = W / 2 + 0.5, Z = D / 2 + 0.5;
         for (var i = 0; i < 22; i++) {
           var mid = (lo + hi) / 2, out = false;

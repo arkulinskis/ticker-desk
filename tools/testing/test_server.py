@@ -373,6 +373,9 @@ assert Clock._easter(2026) == dt.date(2026, 4, 5) and Clock._easter(2027) == dt.
 hol = Clock.holidays(2026)
 assert len(hol) == 10 and hol[dt.date(2026, 12, 25)] == "Christmas Day" and hol[dt.date(2026, 7, 3)] == "Independence Day"
 assert dt.date(2026, 4, 3) in hol and dt.date(2026, 11, 26) in hol and dt.date(2026, 5, 25) in hol
+eve = dt.datetime(2026, 12, 24, 18, 0, tzinfo=UTC).timestamp()
+assert Clock.day_words([eve], dt.datetime(2026, 12, 25, 16, 0, tzinfo=UTC)) == "on 24 Dec", "a holiday never says today"
+assert Clock.day_words([eve, None], dt.datetime(2026, 12, 24, 20, 0, tzinfo=UTC)) == "today" and Clock.day_words([]) == "at the last prices"
 st = Clock.status(dt.datetime(2026, 12, 25, 16, 0, tzinfo=UTC))
 assert not st["open"] and "Christmas" in st["label"], "a holiday isn't an open day"
 assert Clock.status(dt.datetime(2026, 12, 24, 17, 59, tzinfo=UTC))["open"] and not Clock.status(dt.datetime(2026, 12, 24, 18, 0, tzinfo=UTC))["open"]
@@ -434,6 +437,9 @@ r = ok(call("ledger_report", [{"symbol": "SPLT", "side": "buy", "shares": 1, "pr
 row = r["rows"][0]
 assert row["shares_s"] == "sold" and near(row["total"], 400 - 220 + 0.5), ("FIFO, and a sell of more than held is capped", row)
 assert any("held 5" in w for w in r["warnings"])
+r = ok(call("ledger_report", [{"symbol": "SPLT", "side": "buy", "shares": 1, "price": 100, "date": "2024-03-01"},
+                              {"symbol": "SPLT", "side": "sell", "shares": 10, "price": 12, "date": "2024-07-01"}], "USD"))
+assert r["rows"][0]["shares_s"] == "sold" and r["head"]["year_s"] == "", "money at work for four months gets no yearly rate"
 r = ok(call("ledger_report", [{"symbol": "SPLT", "shares": 1, "date": "2024-03-01"}, {"symbol": "GONE", "shares": 1, "date": "2024-03-01"}], "USD"))
 assert len(r["rows"]) == 1 and "GONE" in r["warnings"][0], "a symbol without prices is named, not guessed"
 bad(call("ledger_report", [{"symbol": "SPLT", "shares": 1, "date": "03/04/2024"}], "USD"), "an ambiguous date is refused")

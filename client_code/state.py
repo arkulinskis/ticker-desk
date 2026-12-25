@@ -60,6 +60,11 @@ def call_quiet(fn, *args):
         return None
 
 
+def set_text(el, text):
+    """The words of a plain element (a heading) that has an anvil:name."""
+    anvil.js.get_dom_node(el).textContent = text
+
+
 def set_attr(component, name, value):
     """Set an HTML attribute (href, aria-label, title) on a component's root element.
     (HtmlComponent.attrs does this on hosted Anvil, but the open-source App Server 1.18 doesn't have it yet.)"""
