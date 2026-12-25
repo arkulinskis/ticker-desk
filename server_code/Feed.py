@@ -1,13 +1,16 @@
 """Market data from Yahoo Finance's public endpoints (no key), with a cache table so the app stays quick and polite.
 
     chart(sym, rng, interval)  -> {"meta": {...}, "t": [epoch], "o","h","l","c","v","a" (adjusted close)}
-    spark(symbols)             -> {sym: {"meta": {...}, "c": [closes today]}}   (batches of 20, Yahoo's limit)
+    spark(symbols)             -> {sym: {"meta": {...}, "c": [closes today], "t": [their times]}}   (batches of 20, Yahoo's limit)
+    history(sym, start)        -> {"d","c","h","l","a","div": [[date, per share]],"split": [[date, factor]],"meta"}  (daily; Ledger, levels)
     news(sym or None)          -> [{"title","link","source","published","summary"}]
     search(q)                  -> [{"symbol","name","exchange","type"}]
 
 Every answer goes through _cached(): a fresh copy within its time-to-live comes from the market_cache table; when Yahoo
 doesn't answer, an older copy is served with stale=True (the page says so: nothing is written or trusted because of it);
 with no copy at all FeedDown is raised and the page shows "the feed didn't answer". An unknown symbol raises NotFound.
+When Yahoo says "too many requests" (429) every fetch pauses for PAUSE seconds, so the desk never hammers a feed that is
+limiting it; paused() tells the pages, which say so.
 """
 import datetime as dt
 import json
@@ -34,6 +37,9 @@ RANGES = {
 }
 
 
+PAUSE = 120  # seconds without requests after Yahoo answered "too many requests"
+
+
 class FeedDown(Exception):
     """Yahoo didn't answer and there is no earlier copy to show."""
 
@@ -50,12 +56,30 @@ def clean_symbol(value):
 
 
 # ------------------------------------------------------------------------------------------------ the cache
+def paused():
+    """Seconds left of the pause after a 429, or 0."""
+    row = app_tables.market_cache.get(key="feed:pause")
+    if row is None or row["fetched"] is None:
+        return 0
+    return max(0, int(PAUSE - (C.now() - row["fetched"]).total_seconds()))
+
+
+def _pause():
+    row = app_tables.market_cache.get(key="feed:pause")
+    if row is None:
+        app_tables.market_cache.add_row(key="feed:pause", data={"why": "429"}, fetched=C.now())
+    else:
+        row["fetched"] = C.now()
+
+
 def _cached(key, ttl, fetch):
     """(data, fetched ISO, stale) for a cache key: fresh copy, new fetch, or (feed down) the last copy."""
     row = app_tables.market_cache.get(key=key)
     if row is not None and row["fetched"] is not None and (C.now() - row["fetched"]).total_seconds() < ttl:
         return row["data"], C.iso(row["fetched"]), False
     try:
+        if paused():
+            raise FeedDown("paused after too many requests")
         data = fetch()
     except NotFound:
         raise
@@ -87,6 +111,8 @@ def _get_json(url):
     except anvil.http.HttpError as e:
         if getattr(e, "status", None) in (400, 404):
             raise NotFound(url)
+        if getattr(e, "status", None) == 429:
+            _pause()
         raise
 
 
@@ -163,6 +189,53 @@ def daily(sym, years=5):
     return _cached("daily:%s:%s" % (sym, yr), 6 * 3600 if yr in ("10y", "max") else 1800, fetch)
 
 
+def _fetch_history(sym, rng):
+    """Daily bars as they traded (split-adjusted, NOT dividend-adjusted) + the dividends and splits themselves."""
+    d = _get_json("%s/v8/finance/chart/%s?range=%s&interval=1d&includePrePost=false&events=div%%2Csplits" % (
+        BASE, quote(sym, safe=""), rng))
+    ch = (d or {}).get("chart") or {}
+    if ch.get("error") or not ch.get("result"):
+        raise NotFound(sym)
+    res = ch["result"][0]
+    meta = _meta(res.get("meta") or {})
+    off = int(meta.get("gmtoffset") or 0)
+
+    def day(t):
+        return dt.datetime.fromtimestamp(int(t) + off, dt.timezone.utc).date().isoformat()
+    ind = res.get("indicators") or {}
+    q = (ind.get("quote") or [{}])[0]
+    adj = ((ind.get("adjclose") or [{}])[0] or {}).get("adjclose") or []
+    closes, highs, lows = q.get("close") or [], q.get("high") or [], q.get("low") or []
+    out: dict = {"d": [], "c": [], "h": [], "l": [], "a": [], "div": [], "split": [], "meta": meta}
+    for i, t in enumerate(res.get("timestamp") or []):
+        c = closes[i] if i < len(closes) else None
+        if c is None:
+            continue
+        hi = highs[i] if i < len(highs) and highs[i] is not None else c
+        lo = lows[i] if i < len(lows) and lows[i] is not None else c
+        a = adj[i] if i < len(adj) and adj[i] is not None else c
+        dd = day(t)
+        if out["d"] and out["d"][-1] == dd:  # Yahoo sometimes repeats today's bar
+            for k in ("d", "c", "h", "l", "a"):
+                out[k].pop()
+        for k, v in (("d", dd), ("c", _r(c)), ("h", _r(hi)), ("l", _r(lo)), ("a", _r(a))):
+            out[k].append(v)
+    if not out["d"]:
+        raise NotFound(sym)
+    ev = res.get("events") or {}
+    out["div"] = sorted([day(x["date"]), _r(x["amount"], 6)] for x in (ev.get("dividends") or {}).values() if x.get("amount"))
+    out["split"] = sorted([day(x["date"]), float(x["numerator"]) / float(x["denominator"])]
+                          for x in (ev.get("splits") or {}).values() if x.get("numerator") and x.get("denominator"))
+    return out
+
+
+def history(sym, start=None):
+    """Daily history that reaches back to `start` (ISO date; None = a year). (data, fetched, stale)."""
+    days = (C.now().date() - dt.date.fromisoformat(start)).days if start else 0
+    rng = "1y" if days < 355 else "2y" if days < 720 else "5y" if days < 1815 else "10y" if days < 3640 else "max"
+    return _cached("hist:%s:%s" % (sym, rng), 3 * 3600, lambda: _fetch_history(sym, rng))
+
+
 def _fetch_spark(symbols):
     url = "%s/v7/finance/spark?symbols=%s&range=1d&interval=15m" % (BASE, ",".join(quote(s, safe="") for s in symbols))
     d = _get_json(url)
@@ -171,8 +244,10 @@ def _fetch_spark(symbols):
         resp = (item.get("response") or [None])[0]
         if not resp:
             continue
-        closes = [_r(c) for c in (((resp.get("indicators") or {}).get("quote") or [{}])[0].get("close") or []) if c is not None]
-        out[item.get("symbol")] = {"meta": _meta(resp.get("meta") or {}), "c": closes}
+        raw = ((resp.get("indicators") or {}).get("quote") or [{}])[0].get("close") or []
+        times = resp.get("timestamp") or []
+        pts = [(int(t), _r(c)) for t, c in zip(times, raw) if c is not None]
+        out[item.get("symbol")] = {"meta": _meta(resp.get("meta") or {}), "c": [c for _t, c in pts], "t": [t for t, _c in pts]}
     return out
 
 
@@ -183,7 +258,7 @@ def spark(symbols):
     for i in range(0, len(symbols), 20):
         batch = symbols[i:i + 20]
         try:
-            data, fetched, st = _cached("spark:" + ",".join(batch), 60, lambda b=batch: _fetch_spark(b))
+            data, fetched, st = _cached("spark2:" + ",".join(batch), 60, lambda b=batch: _fetch_spark(b))
         except (FeedDown, NotFound):
             failed += 1
             continue

@@ -10,10 +10,11 @@ import math
 import anvil.server
 
 from . import common as C
-from . import Feed, Quant
+from . import Clock, Feed, Money, Quant
 from . import DemoData
 
 FEED_DOWN = "The market feed didn't answer just now. Give it a minute and try again."
+COMPARE_MAX = 6
 LIMIT = "That's a lot of lookups in a short time. Please wait a minute."
 
 # The world board: (symbol, short name). Groups are shown in this order.
@@ -39,6 +40,15 @@ MOVERS = ["AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "TSLA", "BRK-B", "AVG
           "CSCO", "DIS", "NKE", "MCD", "PFE", "BA", "CAT", "GS", "UBER", "PLTR"]
 NAMES = {s: n for _k, _t, rows in BOARD for s, n in rows}
 NAMES.update(dict(SECTORS))
+
+
+def feed_down():
+    """Why there is nothing to show, in words: Yahoo limiting the desk (with the wait), or no answer at all."""
+    left = Feed.paused()
+    if left:
+        return ("Yahoo is limiting how often this desk may ask for prices. It asks again in about %d seconds; until then only "
+                "copies it already has can be shown, and there is none for this." % max(left, 5))
+    return FEED_DOWN
 
 
 # ------------------------------------------------------------------------------------------------ formatting
@@ -102,26 +112,41 @@ def quote_row(sym, meta, closes, name=None):
     pct = (chg / prev) if (chg is not None and prev) else None
     pl = places_for(last, meta.get("priceHint"))
     pts = closes[-40:] if closes else []
-    return {"symbol": sym, "name": name or NAMES.get(sym) or meta.get("shortName") or meta.get("longName") or sym,
+    when = Clock.age(meta)
+    return {"symbol": sym, "at": when["at"], "age_s": when["age_s"], "old": when["old"], "name": name or NAMES.get(sym) or meta.get("shortName") or meta.get("longName") or sym,
             "last": last, "last_s": fmt_num(last, pl), "chg_s": ("–" if chg is None else "{:+,.{p}f}".format(chg, p=pl)),
             "pct": pct, "pct_s": fmt_pct(pct), "tone": tone(pct), "spark": [prev] + pts if prev and pts else pts,
             "ccy": meta.get("currency") or ""}
 
 
-def _market_status():
-    """New York regular session, Monday to Friday 9:30-16:00 (exchange holidays aren't known here)."""
-    ny = C.now() - dt.timedelta(hours=5)  # EST, or EDT below
-    # US daylight saving: second Sunday of March to first Sunday of November
-    y = ny.year
-    march = dt.datetime(y, 3, 8, tzinfo=dt.timezone.utc)
-    dst_start = march + dt.timedelta(days=(6 - march.weekday()) % 7, hours=7)
-    nov = dt.datetime(y, 11, 1, tzinfo=dt.timezone.utc)
-    dst_end = nov + dt.timedelta(days=(6 - nov.weekday()) % 7, hours=6)
-    if dst_start <= C.now() < dst_end:
-        ny = C.now() - dt.timedelta(hours=4)
-    mins = ny.hour * 60 + ny.minute
-    is_open = ny.weekday() < 5 and 570 <= mins < 960
-    return {"open": is_open, "label": "NYSE open" if is_open else "NYSE closed", "ny_time": ny.strftime("%H:%M")}
+def ages(rows):
+    """'Newest price 2 min ago, oldest 24 Dec, 16:00': the line above a list of quotes."""
+    timed = [r for r in rows if r.get("at")]
+    if not timed:
+        return ""
+    new, old = max(timed, key=lambda r: r["at"]), min(timed, key=lambda r: r["at"])
+    if new["age_s"] == old["age_s"]:
+        return "Prices from %s" % new["age_s"]
+    return "Newest price %s, oldest %s" % (new["age_s"], old["age_s"])
+
+
+# ------------------------------------------------------------------------------------------------ the 3D relief
+def relief(items, size_note, size_text=Money.big_usd):
+    """JSON for theme/assets/td-relief.js. items = [(quote row, spark dict or None, size or None)]: tile size = money,
+    height above or below the ground = today's change, "r" = the day so far as [time, change] for the replay."""
+    out = []
+    for q, sp, size in items:
+        if q.get("pct") is None:
+            continue
+        prev = q["last"] / (1 + q["pct"]) if q["last"] else None
+        pts = list(zip((sp or {}).get("t") or [], (sp or {}).get("c") or [])) if prev else []
+        step = max(1, len(pts) // 32)
+        out.append({"s": q["symbol"], "n": q["name"], "z": size, "z_s": size_text(size) if size else "", "p": round(q["pct"], 5), "l": q["last_s"],
+                    "c": q["ccy"], "a": q["age_s"], "r": [[t, round(c / prev - 1, 5)] for t, c in pts[::step]]})
+    return Feed.dumps({"tiles": out, "note": size_note}) if out else ""
+
+
+TRADED_NOTE = "Bigger tile = more money changed hands today"
 
 
 # ------------------------------------------------------------------------------------------------ the board
@@ -134,7 +159,7 @@ def get_markets():
     syms = [s for _k, _t, rows in BOARD for s, _n in rows] + [s for s, _n in SECTORS] + MOVERS
     data, fetched, stale, failed = Feed.spark(syms)
     if not data:
-        return C.fail(FEED_DOWN)
+        return C.fail(feed_down())
     groups = []
     for key, title, rows in BOARD:
         items = [quote_row(s, data[s]["meta"], data[s]["c"], n) for s, n in rows if s in data]
@@ -147,9 +172,23 @@ def get_markets():
             sectors.append(q)
     movers = [quote_row(s, data[s]["meta"], data[s]["c"]) for s in MOVERS if s in data]
     movers = [m for m in movers if m["pct"] is not None]
+    rows = [q for g in groups for q in g["rows"]] + sectors + movers
+    relief_json = relief([(m, data[m["symbol"]], Money.traded(data[m["symbol"]]["meta"], {"USD": 1.0})) for m in movers], TRADED_NOTE)
     movers.sort(key=lambda m: m["pct"], reverse=True)
     return C.ok(groups=groups, sectors=sectors, gainers=movers[:5], losers=list(reversed(movers[-5:])),
-                fetched=fetched, stale=stale, partial=failed > 0, status=_market_status())
+                fetched=fetched, stale=stale, partial=failed > 0, status=Clock.status(), ages=ages(rows), relief=relief_json,
+                paused=Feed.paused())
+
+
+@anvil.server.callable
+def get_relief():
+    """The landing page's relief: the 40 large US companies, real quotes. None when the feed has nothing (the page says so)."""
+    if C.rate_limited("relief", 40, 600):
+        return None
+    data, _fetched, stale, _failed = Feed.spark(MOVERS)
+    rows = [quote_row(s, data[s]["meta"], data[s]["c"]) for s in MOVERS if s in data]
+    j = relief([(q, data[q["symbol"]], Money.traded(data[q["symbol"]]["meta"], {"USD": 1.0})) for q in rows], TRADED_NOTE)
+    return {"relief": j, "ages": ages(rows), "stale": stale} if j else None
 
 
 def heat(pct):
@@ -175,7 +214,7 @@ def get_quotes(symbols):
         return C.fail(LIMIT)
     data, fetched, stale, failed = Feed.spark(syms)
     if not data and failed:
-        return C.fail(FEED_DOWN)
+        return C.fail(feed_down())
     return C.ok(rows=[quote_row(s, data[s]["meta"], data[s]["c"]) for s in syms if s in data], fetched=fetched, stale=stale)
 
 
@@ -195,7 +234,7 @@ def get_chart(symbol, rng="1Y"):
     except Feed.NotFound:
         return C.fail("No prices for %s. Check the symbol, or type FIND and a company name." % sym)
     except Feed.FeedDown:
-        return C.fail(FEED_DOWN)
+        return C.fail(feed_down())
     m = d["meta"]
     head = quote_row(sym, m, [])
     if rng != "1D" and d["c"]:  # the header shows today's move, whatever the range
@@ -212,6 +251,75 @@ def get_chart(symbol, rng="1Y"):
 
 
 @anvil.server.callable
+def get_compare(symbols, rng="1Y"):
+    """Two to six symbols as % change from the same moment: the first one at which ALL of them have a price. Each in its own
+    currency. {lines_json: {t, y: [[...]]}, rows: the table, start}."""
+    syms = [Feed.clean_symbol(x) for x in symbols[:COMPARE_MAX + 1]] if isinstance(symbols, list) else []
+    if len(syms) < 2 or None in syms:
+        return C.fail("Compare needs two or more symbols, like NVDA VS AMD VS INTC.")
+    syms = list(dict.fromkeys(syms))
+    if len(syms) > COMPARE_MAX:
+        return C.fail("Up to %d symbols on one chart." % COMPARE_MAX)
+    if rng not in Feed.RANGES:
+        return C.fail("Pick a range: " + ", ".join(Feed.RANGES))
+    if C.rate_limited("compare", 60, 600):
+        return C.fail(LIMIT)
+    got, missing, stale = {}, [], False
+    for s in syms:
+        try:
+            got[s], _f, st = Feed.chart(s, rng)
+            stale = stale or st
+        except Feed.NotFound:
+            missing.append(s)
+        except Feed.FeedDown:
+            return C.fail(feed_down())
+    if len(got) < 2:
+        return C.fail("No prices for %s." % ", ".join(missing or syms))
+    start = max(d["t"][0] for d in got.values())
+    times = sorted({t for d in got.values() for t in d["t"] if t >= start})
+    if len(times) < 2:
+        return C.fail("These symbols share no trading time in this range. Try a longer one.")
+    step = max(1, len(times) // 420)
+    grid = times[::step] + ([times[-1]] if times[::step][-1] != times[-1] else [])
+    late = max(got, key=lambda s: got[s]["t"][0])
+    lines, rows = [], []
+    for i, (s, d) in enumerate(got.items()):
+        k, y = 0, []
+        base, base_a = float(d["c"][0]), float(d["a"][0])
+        while k < len(d["t"]) and d["t"][k] <= start:
+            base, base_a = d["c"][k], d["a"][k]
+            k += 1
+        cur, peak, worst = base, base, 0.0
+        for t in grid:
+            while k < len(d["t"]) and d["t"][k] <= t:
+                cur = d["c"][k]
+                peak = max(peak, cur)
+                worst = min(worst, cur / peak - 1)
+                k += 1
+            y.append(round(cur / base - 1, 5))
+        m = d["meta"]
+        ret, tot = d["c"][-1] / base - 1, d["a"][-1] / base_a - 1
+        same = rng in ("1D", "5D", "1M")
+        rows.append({"i": i, "symbol": s, "name": m.get("longName") or m.get("shortName") or NAMES.get(s) or s, "ret": ret,
+                     "ret_s": fmt_pct(ret, 1), "tone": tone(ret), "div_s": "–" if same else fmt_pct(tot, 1), "drop_s": fmt_pct(worst, 1),
+                     "ccy": m.get("currency") or "", "age_s": Clock.age(m)["age_s"], "main": i == 0})
+        lines.append(y)
+    off = got[syms[0]]["meta"].get("gmtoffset") if syms[0] in got else 0
+    d0 = dt.datetime.fromtimestamp(start + int(off or 0), dt.timezone.utc)
+    note = ""
+    if rng not in ("1D", "5D", "1M") and start - min(d["t"][0] for d in got.values()) > 40 * 86400:
+        note = "Measured from %d %s %d, when %s starts: before that there is nothing fair to compare." % (
+            d0.day, Clock.MONTHS[d0.month - 1], d0.year, late)
+    if missing:
+        note = ("No prices for %s. " % ", ".join(missing)) + note
+    if len({r["ccy"] for r in rows}) > 1:
+        note = (note + " " if note else "") + "Each line is in its own currency, exchange rates are not included."
+    return C.ok(symbols=list(got), rows=sorted(rows, key=lambda r: -r["ret"]), note=note, stale=stale, range=rng,
+                lines_json=Feed.dumps({"t": grid, "y": lines, "s": list(got), "off": int(off or 0), "range": rng,
+                                       "intraday": rng in ("1D", "5D", "1M")}))
+
+
+@anvil.server.callable
 def get_stats(symbol):
     """Key numbers for the chart page's side panel: today's ranges + one year of risk (vs the S&P 500)."""
     sym = Feed.clean_symbol(symbol)
@@ -225,7 +333,7 @@ def get_stats(symbol):
     except Feed.NotFound:
         return C.fail("No prices for %s." % sym)
     except Feed.FeedDown:
-        return C.fail(FEED_DOWN)
+        return C.fail(feed_down())
     m = d["meta"]
     pl = places_for(m.get("regularMarketPrice"), m.get("priceHint"))
     days, prices = d["d"], d["p"]
@@ -245,6 +353,7 @@ def get_stats(symbol):
     rsi_now = r[-1] if r else None
     year = prices[-252:] if len(prices) >= 252 else prices
     rows = [
+        ("Price from", Clock.age(m)["age_s"], "warn" if Clock.age(m)["old"] else ""),
         ("Previous close", fmt_num(day_prev(sym, m, prices), pl), ""),
         ("Day range", "%s – %s" % (fmt_num(m.get("regularMarketDayLow"), pl), fmt_num(m.get("regularMarketDayHigh"), pl)), ""),
         ("52-week range", "%s – %s" % (fmt_num(m.get("fiftyTwoWeekLow") or (min(year) if year else None), pl),
@@ -327,7 +436,7 @@ def run_backtest(symbol, strategy, a, b, years, cost_bps):
     except Feed.NotFound:
         return C.fail("No price history for %s." % sym)
     except Feed.FeedDown:
-        return C.fail(FEED_DOWN)
+        return C.fail(feed_down())
     days, prices = _last_years(d["d"], d["p"], years)
     if len(prices) < 60:
         return C.fail("%s has too little history for a backtest (%d days)." % (sym, len(prices)))
@@ -432,7 +541,7 @@ def run_risk(holdings, years, notional):
         except Feed.NotFound:
             return C.fail("No price history for %s." % sym)
         except Feed.FeedDown:
-            return C.fail(FEED_DOWN)
+            return C.fail(feed_down())
         days, prices = _last_years(d["d"], d["p"], years)
         series[sym] = (days, prices)
         stale = stale or st

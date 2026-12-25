@@ -366,6 +366,142 @@ as_user(ana)
 ok(call("delete_backtest", run["id"]))
 ok(call("delete_portfolio", mine["id"]))
 
+# ---------------------------------------------------------------------------------- the clock and how old a price is
+Clock, Ledger, Money = M["Clock"], M["Ledger"], M["Money"]
+UTC = dt.timezone.utc
+assert Clock._easter(2026) == dt.date(2026, 4, 5) and Clock._easter(2027) == dt.date(2027, 3, 28)
+hol = Clock.holidays(2026)
+assert len(hol) == 10 and hol[dt.date(2026, 12, 25)] == "Christmas Day" and hol[dt.date(2026, 7, 3)] == "Independence Day"
+assert dt.date(2026, 4, 3) in hol and dt.date(2026, 11, 26) in hol and dt.date(2026, 5, 25) in hol
+st = Clock.status(dt.datetime(2026, 12, 25, 16, 0, tzinfo=UTC))
+assert not st["open"] and "Christmas" in st["label"], "a holiday isn't an open day"
+assert Clock.status(dt.datetime(2026, 12, 24, 17, 59, tzinfo=UTC))["open"] and not Clock.status(dt.datetime(2026, 12, 24, 18, 0, tzinfo=UTC))["open"]
+assert Clock.status(dt.datetime(2026, 7, 6, 13, 30, tzinfo=UTC))["open"], "summer time: 9:30 = 13:30 UTC"
+t0 = dt.datetime(2026, 12, 23, 15, 0, tzinfo=UTC)
+assert Clock.age({"regularMarketTime": t0.timestamp() - 720}, t0)["age_s"] == "12 min ago"
+assert Clock.age({"regularMarketTime": t0.timestamp() - 86400, "gmtoffset": -18000}, t0) == {"at": int(t0.timestamp()) - 86400, "age_s": "22 Dec, 10:00", "old": False}
+assert Clock.age({}, t0)["age_s"] == "time unknown", "no time from the feed is said, not guessed"
+
+# ---------------------------------------------------------------------------------- the ledger: splits, dividends, currency, FIFO
+def _day(k):
+    return (dt.date(2024, 1, 1) + dt.timedelta(days=k)).isoformat()
+
+
+DAYS = [_day(k) for k in range(0, 1090)]
+
+
+def _hist(ccy, price, div=(), split=()):
+    px = [price(d) for d in DAYS]
+    return {"d": DAYS, "c": px, "h": px, "l": px, "a": px, "div": [list(x) for x in div], "split": [list(x) for x in split],
+            "meta": {"currency": ccy, "regularMarketPrice": px[-1], "chartPreviousClose": px[-2], "gmtoffset": 0, "regularMarketTime": 1797000000}}
+
+
+BOOK = {"SPLT": _hist("USD", lambda d: 10.0 if d < "2025-01-01" else 20.0, div=[("2024-02-01", 0.5), ("2025-02-01", 0.1)], split=[("2024-06-10", 10.0)]),
+        "LON.L": _hist("GBp", lambda d: 500.0, div=[("2024-09-01", 25.0)]),
+        "GBPUSD=X": _hist("USD", lambda d: 1.2 if d < "2025-01-01" else 1.5),
+        "SPY": _hist("USD", lambda d: 100.0 if d < "2025-01-01" else 110.0)}
+real_history, real_spark = Feed.history, Feed.spark
+
+
+def fake_history(sym, start=None):
+    if sym not in BOOK:
+        raise Feed.NotFound(sym)
+    return BOOK[sym], C_iso, False
+
+
+C_iso = now.isoformat()
+Feed.history = fake_history
+Feed.spark = lambda syms: ({s: {"meta": BOOK[s]["meta"], "c": BOOK[s]["c"][-3:], "t": [1, 2, 3]} for s in syms if s in BOOK}, C_iso, False, 0)
+as_user(None)
+near = lambda a, b: abs(a - b) < 0.01  # noqa: E731
+r = ok(call("ledger_report", [{"symbol": "splt", "side": "buy", "shares": "2", "price": "100", "fee": "", "date": "2024-03-01"}], "USD"))
+row = r["rows"][0]
+assert row["shares_s"] == "20" and near(row["value"], 400) and near(row["total"], 202), ("10-for-1 split + one dividend after buying", row)
+assert row["div_s"] == "$2.00", "the dividend before the buy doesn't count"
+assert not r["warnings"], r["warnings"]
+r = ok(call("ledger_report", [{"symbol": "SPLT", "side": "buy", "shares": 2, "price": 10, "date": "2024-03-01"}], "USD"))
+assert any("closed at 100.00" in w for w in r["warnings"]), "a price that forgot the split is questioned"
+r = ok(call("ledger_report", [{"symbol": "LON.L", "side": "buy", "shares": 100, "price": 400, "date": "2024-03-01"}], "USD"))
+row, head = r["rows"][0], r["head"]
+assert near(row["value"], 750) and row["price_s"] == "+$150.00" and row["fx_s"] == "+$120.00" and row["div_s"] == "$30.00", row
+assert near(row["total"], 750 - 480 + 30), "value - money paid + dividends = the three parts"
+r = ok(call("ledger_report", [{"symbol": "LON.L", "side": "buy", "shares": 100, "price": 400, "date": "2024-03-01"}], "GBP"))
+assert r["rows"][0]["fx_s"] == "–" and near(r["rows"][0]["value"], 500), "own currency: no currency effect"
+r = ok(call("ledger_report", [{"symbol": "SPLT", "side": "buy", "shares": 1, "price": 100, "date": "2024-03-01"},
+                              {"symbol": "SPLT", "side": "buy", "shares": 10, "price": 12, "date": "2024-07-01"},
+                              {"symbol": "SPLT", "side": "sell", "shares": 15, "price": 20, "date": "2025-01-10"},
+                              {"symbol": "SPLT", "side": "sell", "shares": 50, "price": 20, "date": "2025-03-10"}], "USD"))
+row = r["rows"][0]
+assert row["shares_s"] == "sold" and near(row["total"], 400 - 220 + 0.5), ("FIFO, and a sell of more than held is capped", row)
+assert any("held 5" in w for w in r["warnings"])
+r = ok(call("ledger_report", [{"symbol": "SPLT", "shares": 1, "date": "2024-03-01"}, {"symbol": "GONE", "shares": 1, "date": "2024-03-01"}], "USD"))
+assert len(r["rows"]) == 1 and "GONE" in r["warnings"][0], "a symbol without prices is named, not guessed"
+bad(call("ledger_report", [{"symbol": "SPLT", "shares": 1, "date": "03/04/2024"}], "USD"), "an ambiguous date is refused")
+bad(call("ledger_report", [], "USD"))
+bad(call("ledger_report", "x", "USD"))
+assert Ledger._num("1,234.50") == 1234.5 and Ledger._num("12,5") == 12.5 and Ledger._num("1.234,5") == 1234.5 and Ledger._num("1,000") == 1000
+yahoo = "Symbol,Current Price,Date,Trade Date,Purchase Price,Quantity,Commission,Transaction Type\nSPLT,20,2026/12/24,20240301,100,2,1,BUY\nBAD,1,,,,,,\n"
+r = ok(call("read_trades_csv", yahoo))
+assert r["trades"] == [{"symbol": "SPLT", "side": "buy", "shares": 2.0, "price": 100.0, "fee": 1.0, "date": "2024-03-01"}] and len(r["problems"]) == 1
+bad(call("read_trades_csv", "foo,bar\n1,2"))
+assert denied("my_ledger") and denied("add_trades", []) and denied("delete_trade", "x")
+as_user(ana)
+assert ok(call("my_ledger"))["empty"]
+ok(call("add_trades", r["trades"]))
+bad(call("add_trades", [{"symbol": "NOPE", "shares": 1, "date": "2024-03-01"}]))
+bad(call("add_trades", r["trades"] + [{"symbol": "SPLT", "shares": -1, "date": "2024-03-01"}]), "all or nothing")
+mine2 = ok(call("my_ledger", "GBP"))
+assert len(mine2["trades"]) == 1 and mine2["csv"].splitlines()[1] == "2024-03-01,buy,SPLT,2,100,1"
+as_user(bob)
+bad(call("delete_trade", mine2["trades"][0]["id"]), "someone else's trade")
+as_user(ana)
+ok(call("delete_trade", mine2["trades"][0]["id"]))
+assert ok(call("my_ledger"))["empty"]
+
+# ---------------------------------------------------------------------------------- price levels and notes
+wl = T.watchlist.get(owner=ana, symbol="NVDA")
+wl["symbol"] = "SPLT"
+bad(call("set_level", "SPLT", "15", ""), "already above")
+bad(call("set_level", "SPLT", "abc", ""))
+bad(call("set_level", "KO", "15", ""), "not on the list")
+ok(call("set_level", "SPLT", "25", "15"))
+lv = M["Desk"].level_state(wl, Feed.spark(["SPLT"])[0]["SPLT"])
+assert not lv["hit"] and lv["text"].startswith("Waiting for above 25.00 or below 15.00"), lv
+wl.update(level_set=dt.datetime(2024, 8, 1, tzinfo=UTC), above=15.0, below=None)
+lv = M["Desk"].level_state(wl, None)
+assert lv["hit"] and lv["text"] == "Went above 15.00 on 1 Jan", ("a cross while away is still reported", lv)
+wl.update(level_set=dt.datetime(2024, 5, 1, tzinfo=UTC), above=150.0, below=None)
+assert M["Desk"].level_state(wl, None)["hit"], "a level set before a 10-for-1 split is compared at 15.00"
+ok(call("set_level", "SPLT", "", ""))
+assert M["Desk"].level_state(wl, None) is None
+wl["symbol"] = "NVDA"
+n = ok(call("add_note", "SPLT", "Bought the story, not the price"))["note"]
+assert n["price_s"] == "20.00 USD" and len(call("ticker_notes", "SPLT")) == 1
+as_user(bob)
+assert call("ticker_notes", "SPLT") == []
+bad(call("delete_note", n["id"]))
+as_user(ana)
+ok(call("delete_note", n["id"]))
+Feed.history, Feed.spark = real_history, real_spark
+
+# ---------------------------------------------------------------------------------- comparing, the relief, a feed that limits us
+as_user(None)
+c = ok(call("get_compare", ["NVDA", "amd", "SPY"], "1Y"))
+lj = json.loads(c["lines_json"])
+assert [len(y) for y in lj["y"]] == [len(lj["t"])] * 3 and all(y[0] == 0 for y in lj["y"]) and len(c["rows"]) == 3
+bad(call("get_compare", ["NVDA"], "1Y"))
+bad(call("get_compare", ["A", "B", "C", "D", "E", "F", "G"], "1Y"))
+rl = json.loads(call("get_relief")["relief"])
+assert len(rl["tiles"]) == 40 and all(len(t["r"]) for t in rl["tiles"])
+H.REPLIES["https://query1.finance.yahoo.com/v8/finance/chart/"] = lambda u, m, d: H.HttpError(429, "Too Many Requests")
+msg = bad(call("get_chart", "LIMITED", "1Y"))["error"]
+assert "limiting" in msg and Feed.paused() > 100, msg
+before = FEED["calls"]
+bad(call("get_chart", "OTHER", "1Y"))
+assert FEED["calls"] == before, "no requests during the pause"
+T.market_cache.get(key="feed:pause").delete()
+H.REPLIES["https://query1.finance.yahoo.com/v8/finance/chart/"] = _chart_reply
+
 # ---------------------------------------------------------------------------------- demo data + admin tools
 as_user(ana)
 assert denied("clear_market_cache")
@@ -398,7 +534,7 @@ assert "email" in r["tables"]["users"] and "symbol" in r["tables"]["watchlist"] 
 
 # ---------------------------------------------------------------------------------- every callable is covered by a permission check
 # A callable that changes data without require_user / a C.require_* check is a security hole. List the public ones here.
-PUBLIC = {"log_client_error", "get_me", "session_ping", "submit_feedback", "get_markets", "get_quotes", "get_chart", "get_stats", "get_news", "find_symbols", "get_hero", "run_backtest", "run_risk", "list_portfolios", "legal_state", "legal_accept", "lifetime_status", "lifetime_confirm", "subscription_status", "subscription_confirm", "items_status", "items_checkout", "items_confirm"}
+PUBLIC = {"get_relief", "get_compare", "ledger_report", "ledger_example", "check_trades", "read_trades_csv", "log_client_error", "get_me", "session_ping", "submit_feedback", "get_markets", "get_quotes", "get_chart", "get_stats", "get_news", "find_symbols", "get_hero", "run_backtest", "run_risk", "list_portfolios", "legal_state", "legal_accept", "lifetime_status", "lifetime_confirm", "subscription_status", "subscription_confirm", "items_status", "items_checkout", "items_confirm"}
 for name, (f, need) in sorted(anvil.server.CALLABLES.items()):
     if name in PUBLIC:
         continue
