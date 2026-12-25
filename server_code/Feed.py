@@ -187,6 +187,18 @@ def _fetch_chart(sym, rng, interval):
         out["a"].append(_r(adj[i]) if adj and i < len(adj) and adj[i] is not None else _r(c))
     if not out["t"]:
         raise NotFound(sym)
+    return _one_last_bar(out, interval)
+
+
+def _one_last_bar(out, interval):
+    """Yahoo adds the latest price as an extra bar beside the unfinished day, week or month, so the last change read 0.00%.
+    Two bars closer together than one interval are the same bar: make them one."""
+    gap = {"1d": 0.5, "1wk": 6, "1mo": 27}.get(interval)
+    t = out["t"]
+    if gap and len(t) > 1 and t[-1] - t[-2] < gap * 86400:
+        for k, join in (("t", lambda a, b: a), ("o", lambda a, b: a), ("h", max), ("l", min), ("c", lambda a, b: b),
+                        ("v", max), ("a", lambda a, b: b)):
+            out[k][-2:] = [join(*out[k][-2:])]
     return out
 
 

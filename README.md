@@ -34,7 +34,8 @@ a labelled example and can keep trades in their browser, then move them to an ac
 
 **Charts (#chart/SYM[/RANGE[/COMPARE]], GP):** 1D to MAX, candles or line, SMA 20/50/200, Bollinger bands, RSI pane,
 volume, crosshair readout, comparison of up to six symbols from the first day they all have a price (with dividends and largest
-drop in a table); dated notes that keep the price of their day and put a flag on the chart (members); quote header; key numbers (day range, 52-week
+drop in a table); dated notes that keep the price of their day and put a flag on the chart (members);
+your own buys and sells from Holdings as arrows on the chart, and in words under it; quote header; key numbers (day range, 52-week
 range, volume, 1-year and YTD return, volatility, beta to the S&P 500, max drawdown, Sharpe, RSI); latest headlines;
 Watch button. Chart settings remembered per browser. Unknown symbols get a friendly page with a search link.
 

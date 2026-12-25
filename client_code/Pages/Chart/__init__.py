@@ -19,7 +19,7 @@ class Chart(ChartTemplate):
         self.sym = (args[0] if args else terminal.last_symbol()).upper()
         self.rng = args[1].upper() if len(args) > 1 and args[1].upper() in RANGES else "1Y"
         self.cmp = [s for s in (args[2].upper().split(",") if len(args) > 2 else []) if s and s != self.sym]
-        self.marks = []
+        self.marks, self.trade_marks, self.trades_text = [], [], ""
         self.data = None
         saved = state.load_json("chart-opts", {})
         self.opts = dict(DEFAULT_OPTS)
@@ -99,13 +99,34 @@ class Chart(ChartTemplate):
         sma = [p for p, k in ((20, "sma20"), (50, "sma50"), (200, "sma200")) if o.get(k)]
         meta = {"places": d["places"], "range": d["range"], "intraday": d["intraday"], "gmtoffset": d["gmtoffset"],
                 "symbol": d["symbol"]}
-        opts = {"style": o["style"], "sma": sma, "bb": o["bb"], "rsi": o["rsi"], "vol": o["vol"], "meta": meta, "marks": self.marks}
+        opts = {"style": o["style"], "sma": sma, "bb": o["bb"], "rsi": o["rsi"], "vol": o["vol"], "meta": meta, "marks": self.marks + self.trade_marks}
         label = "%s price chart, %s, %s over the period" % (d["symbol"], d["range"], d["period_s"])
         self.chart.set_all(d["series_json"], opts, "", label)
         if not self.cmp:
-            self.period.text = "%s over %s: %s" % (self.sym, _range_words(d["range"]), d["period_s"])
+            self.period.text = "%s over %s: %s%s" % (self.sym, _range_words(d["range"]), d["period_s"], self.trades_text)
+
+    def _load_trades(self):
+        """The visitor's own buys and sells of this symbol (from Holdings) as marks on the chart, and in words under it."""
+        if state.me():
+            rows = list(state.call_quiet("my_trades", self.sym) or [])
+        else:
+            kept = state.load_json("ledger-trades", [])
+            rows = [t for t in kept if isinstance(t, dict) and t.get("symbol") == self.sym] if isinstance(kept, list) else []
+        if not rows:
+            return
+        rows.sort(key=lambda t: str(t["date"]))
+        said = []
+        for t in rows:
+            what = "%s %s on %s %s" % ("bought" if t["side"] == "buy" else "sold", t.get("shares_s") or "%g" % t["shares"],
+                                       state.short_date(t["date"]), t["date"][:4])
+            said.append(what)
+            # the end of that day, so the mark lands on the day's own bar
+            self.trade_marks.append([window.Date.parse(t["date"]) / 1000 + 82800, "You " + what, t["side"]])
+        self.trades_text = "\nYour trades: %s%s." % ("%d earlier, " % (len(said) - 4) if len(said) > 4 else "", ", ".join(said[-4:]))
+        self._draw()
 
     def _load_side(self, *args):
+        self._load_trades()
         if state.me():
             syms = state.call_quiet("watch_symbols") or []
             self._watching = self.sym in list(syms)

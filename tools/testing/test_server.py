@@ -374,6 +374,10 @@ hol = Clock.holidays(2026)
 assert len(hol) == 10 and hol[dt.date(2026, 12, 25)] == "Christmas Day" and hol[dt.date(2026, 7, 3)] == "Independence Day"
 assert dt.date(2026, 4, 3) in hol and dt.date(2026, 11, 26) in hol and dt.date(2026, 5, 25) in hol
 eve = dt.datetime(2026, 12, 24, 18, 0, tzinfo=UTC).timestamp()
+wk = {"t": [0, 7 * 86400, 10 * 86400], "o": [1, 2, 5], "h": [3, 6, 5], "l": [1, 2, 4], "c": [2, 4, 5], "v": [9, 8, 3], "a": [2, 4, 5]}
+one = M["Feed"]._one_last_bar({k: list(v) for k, v in wk.items()}, "1wk")
+assert one == {"t": [0, 7 * 86400], "o": [1, 2], "h": [3, 6], "l": [1, 2], "c": [2, 5], "v": [9, 8], "a": [2, 5]}, "the live bar joins its week"
+assert M["Feed"]._one_last_bar({k: list(v) for k, v in wk.items()}, "1d") == wk, "separate days stay apart"
 gold = {"regularMarketPrice": 3646.7, "chartPreviousClose": 3646.7, "previousClose": 3646.7, "regularMarketTime": 1000}
 assert abs(3646.7 / M["Feed"]._meta(dict(gold, regularMarketChangePercent=0.777))["chartPreviousClose"] - 1.00777) < 1e-6, "a rolled previous close"
 q0 = M["Markets"].quote_row("^VIX", M["Feed"]._meta(dict(gold, regularMarketChangePercent=0.0)), [])
@@ -455,7 +459,7 @@ yahoo = "Symbol,Current Price,Date,Trade Date,Purchase Price,Quantity,Commission
 r = ok(call("read_trades_csv", yahoo))
 assert r["trades"] == [{"symbol": "SPLT", "side": "buy", "shares": 2.0, "price": 100.0, "fee": 1.0, "date": "2024-03-01"}] and len(r["problems"]) == 1
 bad(call("read_trades_csv", "foo,bar\n1,2"))
-assert denied("my_ledger") and denied("add_trades", []) and denied("delete_trade", "x")
+assert denied("my_ledger") and denied("my_trades", "SPLT") and denied("add_trades", []) and denied("delete_trade", "x")
 as_user(ana)
 assert ok(call("my_ledger"))["empty"]
 ok(call("add_trades", r["trades"]))
@@ -463,7 +467,9 @@ bad(call("add_trades", [{"symbol": "NOPE", "shares": 1, "date": "2024-03-01"}]))
 bad(call("add_trades", r["trades"] + [{"symbol": "SPLT", "shares": -1, "date": "2024-03-01"}]), "all or nothing")
 mine2 = ok(call("my_ledger", "GBP"))
 assert len(mine2["trades"]) == 1 and mine2["csv"].splitlines()[1] == "2024-03-01,buy,SPLT,2,100,1"
+assert [t["side"] for t in call("my_trades", "splt")] == ["buy"] and call("my_trades", "AAPL") == [], "one symbol only"
 as_user(bob)
+assert call("my_trades", "SPLT") == [], "never someone else's trades"
 bad(call("delete_trade", mine2["trades"][0]["id"]), "someone else's trade")
 as_user(ana)
 ok(call("delete_trade", mine2["trades"][0]["id"]))

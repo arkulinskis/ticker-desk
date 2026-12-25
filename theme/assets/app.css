@@ -802,7 +802,7 @@ a.td-fn:hover { background: var(--c-amber); color: var(--c-brand-ink); }
 .ch-compare { display: flex; gap: 6px; align-items: center; margin-left: auto; }
 .ui .anvil-role-ch-compare-box { width: 150px; min-height: 34px; padding: 6px 10px; font: 500 .85rem var(--font-mono); text-transform: uppercase; }
 .ui .anvil-role-ch-compare-box::placeholder { text-transform: none; font-family: var(--font-body); }
-.anvil-role-ch-period { margin-top: 8px; font-family: var(--font-mono); font-size: .8rem; }
+.anvil-role-ch-period { white-space: pre-line; margin-top: 8px; font-family: var(--font-mono); font-size: .8rem; }
 .ch-missing { margin-top: 8px; }
 .anvil-role-kv-list > div { display: grid; }
 .kv { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--c-line); font-size: .88rem; }

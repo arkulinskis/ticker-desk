@@ -293,12 +293,19 @@
       S('path', { d: pathOf(xs, r.map(function (v) { return v === null ? null : RY(v); })), fill: 'none', stroke: P.accent, 'stroke-width': 1.3 }, svg);
       T(svg, L + 4, rt + 11, 'RSI 14', { fill: P.muted, class: 'td-t' });
     }
-    // the member's notes: a small flag at the day each was written
+    // the member's notes: a small flag at the day each was written. Trades: an arrow up under the day of a buy, down over a sell
     (o.marks || []).forEach(function (m) {
       if (m[0] < d.t[0] - 86400) return;
       var i = d.t.length - 1;
       while (i > 0 && d.t[i] > m[0]) i--;
-      var fy = Math.max(TOP + 12, Y(cmp ? main[i] : hi[i]) - 14), fg = S('g', { class: 'td-mark' }, svg);
+      var fg = S('g', { class: 'td-mark' }, svg);
+      if (m[2]) {
+        var buy = m[2] === 'buy', ty = buy ? Y(cmp ? main[i] : lo[i]) + 6 : Y(cmp ? main[i] : hi[i]) - 6, k = buy ? 1 : -1;
+        S('path', { d: 'M' + X(i) + ' ' + ty + 'l6 ' + 10 * k + 'h-12z', fill: P.brand, stroke: P.surface, 'stroke-width': 1.2 }, fg);
+        S('title', {}, fg).textContent = m[1];
+        return;
+      }
+      var fy = Math.max(TOP + 12, Y(cmp ? main[i] : hi[i]) - 14);
       S('line', { x1: X(i), x2: X(i), y1: fy, y2: fy + 12, stroke: P.brand, 'stroke-width': 1.4 }, fg);
       S('path', { d: 'M' + X(i) + ' ' + (fy - 7) + 'l9 3.5l-9 3.5z', fill: P.brand }, fg);
       S('title', {}, fg).textContent = m[1];

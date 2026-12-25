@@ -493,6 +493,13 @@ def _rows(me):
 
 
 @anvil.server.callable(require_user=True)
+def my_trades(symbol):
+    """The member's own trades of one symbol, for the marks on its chart. No market data is asked for."""
+    s = Feed.clean_symbol(symbol)
+    return [_shown(t) for t in _rows(C.require_user()) if t["symbol"] == s] if s else []
+
+
+@anvil.server.callable(require_user=True)
 def my_ledger(base="USD"):
     """The member's ledger. trades always comes back, also when the feed is down (so nobody thinks theirs are gone)."""
     me = C.require_user()

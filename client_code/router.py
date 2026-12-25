@@ -83,7 +83,7 @@ def parse(hash_text):
 
 def href(name, *args):
     """'#name/arg1/arg2' with every part URL-encoded (symbols like ^GSPC and EURUSD=X)."""
-    return "#" + "/".join([name] + [window.encodeURIComponent(str(a)) for a in args if a not in (None, "")])
+    return "#" + "/".join([name] + [window.encodeURIComponent(str(a)).replace("%2C", ",") for a in args if a not in (None, "")])
 
 
 def home_page():
