@@ -497,6 +497,8 @@ H.REPLIES["https://query1.finance.yahoo.com/v8/finance/chart/"] = lambda u, m, d
 msg = bad(call("get_chart", "LIMITED", "1Y"))["error"]
 assert "limiting" in msg and Feed.paused() > 100, msg
 before = FEED["calls"]
+T.market_cache.add_row(key="feed:pause", data={}, fetched=now)
+assert Feed.paused() > 0 and len(T.market_cache.search(key="feed:pause")) == 1, "two rows for one key heal themselves"
 bad(call("get_chart", "OTHER", "1Y"))
 assert FEED["calls"] == before, "no requests during the pause"
 T.market_cache.get(key="feed:pause").delete()

@@ -1042,7 +1042,7 @@ a.td-fn:hover { background: var(--c-amber); color: var(--c-brand-ink); }
 .rk-form, .bt-form, .ho-form { background: var(--c-surface); border: 0; border-top: 2px solid var(--c-amber); padding: 16px 18px 18px; }
 .td-panel.td-empty { padding: 22px 0; }
 .mk-grid { grid-template-columns: minmax(0, 1fr) 380px; gap: 14px 40px; }
-.anvil-role-mk-groups > div { gap: 22px 36px; }
+.anvil-role-mk-groups > div { gap: 22px 32px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 372px), 1fr)); }
 .mk-side, .ch-side { gap: 22px; }
 .ch-body { gap: 14px 36px; }
 .ch-main.td-panel { border-top: 0; padding-top: 0; }
@@ -1051,10 +1051,13 @@ a.td-fn:hover { background: var(--c-amber); color: var(--c-brand-ink); }
 .mk-relief { margin: 0 0 26px; --rl-h: 390px; }
 .wt-relief { margin: 4px 0 22px; --rl-h: 380px; }
 
-/* the time of the price, beside its symbol */
-.qr-top { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-.qr-top > .anvil-role-qr-sym { flex: none; }
-.anvil-role-qr-age { font: 500 .72rem/1.2 var(--font-mono); color: var(--c-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* the time of the price, under the price */
+.qr-px { display: grid; min-width: 0; justify-items: end; }
+.qr-px .anvil-role-qr-age, .hl-c .anvil-role-qr-age { text-align: right; margin-top: 3px; }
+.qr-link, .qr-cols { grid-template-columns: minmax(0, 1fr) 64px 96px 74px 66px; gap: 8px; }
+.anvil-role-qr-age { font: 500 .69rem/1.2 var(--font-mono); color: var(--c-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+@container (max-width: 470px) { .qr-link, .qr-cols { grid-template-columns: minmax(0, 1fr) 52px 92px 62px; } }
+@container (max-width: 330px) { .qr-link, .qr-cols { grid-template-columns: minmax(0, 1fr) 92px 62px; } }
 .anvil-role-qr-age.anvil-role-qr-old { color: var(--c-warn); }
 
 /* suggestions list on focus */
@@ -1141,7 +1144,7 @@ a.hl:hover { background: var(--c-surface-2); }
   a.hl { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; padding: 14px 0; }
   .hl-id { grid-column: 1 / -1; }
   .hl-c::before { content: attr(data-h); display: block; font-size: .75rem; color: var(--c-muted); margin-bottom: 4px; }
-  .hl-c .anvil-role-qr-num { text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  .hl-c .anvil-role-qr-num, .hl-c .anvil-role-qr-age { text-align: left; white-space: normal; overflow-wrap: anywhere; }
 }
 @media (max-width: 720px) {
   .ho-split { grid-template-columns: minmax(0, 1fr); }

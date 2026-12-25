@@ -56,16 +56,25 @@ def clean_symbol(value):
 
 
 # ------------------------------------------------------------------------------------------------ the cache
+def _row(key):
+    """The cache row of a key. Two visitors at the same second can both add one: keep the newest and drop the rest, because
+    table.get() refuses to answer when there are two."""
+    rows = sorted(app_tables.market_cache.search(key=key), key=lambda r: r["fetched"] or C.now(), reverse=True)
+    for extra in rows[1:]:
+        extra.delete()
+    return rows[0] if rows else None
+
+
 def paused():
     """Seconds left of the pause after a 429, or 0."""
-    row = app_tables.market_cache.get(key="feed:pause")
+    row = _row("feed:pause")
     if row is None or row["fetched"] is None:
         return 0
     return max(0, int(PAUSE - (C.now() - row["fetched"]).total_seconds()))
 
 
 def _pause():
-    row = app_tables.market_cache.get(key="feed:pause")
+    row = _row("feed:pause")
     if row is None:
         app_tables.market_cache.add_row(key="feed:pause", data={"why": "429"}, fetched=C.now())
     else:
@@ -74,7 +83,7 @@ def _pause():
 
 def _cached(key, ttl, fetch):
     """(data, fetched ISO, stale) for a cache key: fresh copy, new fetch, or (feed down) the last copy."""
-    row = app_tables.market_cache.get(key=key)
+    row = _row(key)
     if row is not None and row["fetched"] is not None and (C.now() - row["fetched"]).total_seconds() < ttl:
         return row["data"], C.iso(row["fetched"]), False
     try:

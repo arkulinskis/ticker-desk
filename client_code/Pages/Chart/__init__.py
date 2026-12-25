@@ -18,7 +18,7 @@ class Chart(ChartTemplate):
         super().__init__(**properties)
         self.sym = (args[0] if args else terminal.last_symbol()).upper()
         self.rng = args[1].upper() if len(args) > 1 and args[1].upper() in RANGES else "1Y"
-        self.cmp = [s for s in (args[2].upper().split(",") if len(args) > 2 else []) if s and s != self.sym][:terminal.COMPARE_MAX - 1]
+        self.cmp = [s for s in (args[2].upper().split(",") if len(args) > 2 else []) if s and s != self.sym]
         self.marks = []
         self.data = None
         saved = state.load_json("chart-opts", {})

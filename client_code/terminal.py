@@ -101,7 +101,7 @@ def parse(text):
     many = words[1:] if words[0] in ("COMP", "COMPARE", "HS") else words if "VS" in words[1:] else []
     many = [w for w in many if w != "VS"]
     if len(many) >= 2 and all(is_symbol(w) for w in many):
-        return ("chart", [many[0], "1Y", ",".join(many[1:COMPARE_MAX])])
+        return ("chart", [many[0], "1Y", ",".join(many[1:])])
     if len(words) == 2:
         a, b = words
         if b in FUNCS and is_symbol(a):
@@ -123,9 +123,13 @@ def suggest(text, limit=7):
                                        ("FIND", "SEARCH", "COMP", "COMPARE", "HS", "TOP")) else ""
     if known:  # a ticker is there: show what can be done with it (and the tickers it is the beginning of)
         rest = q[len(known):].strip()
-        other = [] if rest else [{"code": s, "label": n, "run": s} for s, n in UNIVERSE if s != q and s.startswith(q)][:3]
+        other = [] if rest else [{"code": c, "label": n, "run": c} for c, n in COMMANDS if c != q and c.startswith(q)] + [
+            {"code": s, "label": n, "run": s} for s, n in UNIVERSE if s != q and s.startswith(q)]
+        other = other[:3]
         return [{"code": (known + " " + f).strip(), "label": label, "run": (known + " " + f).strip()}
                 for f, label in ON_TICKER if f.startswith(rest)][:5 if other else 6] + other
+    if head in ("FIND", "SEARCH") and " " in q:
+        return [{"code": "FIND", "label": 'Search every market for "%s"' % text.strip().split(" ", 1)[1], "run": text.strip()}]
     out = []
     if q in PAGES or q in SECTIONS or q in FUNCS:
         if len(q) < 5 and q.isalpha():

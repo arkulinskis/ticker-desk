@@ -2,11 +2,11 @@
   <div class="qr">
     <a class="qr-link" anvil:name="link" href="#chart">
       <span class="qr-id">
-        <span class="qr-top"><anvil-component type="Label" name="symbol" prop:role='["qr-sym"]' bind:text="self.item['symbol']"></anvil-component><anvil-component type="Label" name="age" prop:role='["qr-age"]'></anvil-component></span>
+        <anvil-component type="Label" name="symbol" prop:role='["qr-sym"]' bind:text="self.item['symbol']"></anvil-component>
         <anvil-component type="Label" name="name" prop:role='["qr-name"]' bind:text="self.item['name']"></anvil-component>
       </span>
       <span class="qr-spark"><anvil-component type="Ticker_Desk.Components.Chart" name="spark" prop:kind="spark"></anvil-component></span>
-      <anvil-component type="Label" name="last" prop:role='["qr-num", "qr-last"]' bind:text="self.item['last_s']"></anvil-component>
+      <span class="qr-px"><anvil-component type="Label" name="last" prop:role='["qr-num", "qr-last"]' bind:text="self.item['last_s']"></anvil-component><anvil-component type="Label" name="age" prop:role='["qr-age"]'></anvil-component></span>
       <anvil-component type="Label" name="chg" prop:role='["qr-num", "qr-chg"]' bind:text="self.item['chg_s']"></anvil-component>
       <anvil-component type="Label" name="pct" prop:role='["qr-num", "qr-pct"]' bind:text="self.item['pct_s']"></anvil-component>
     </a>
