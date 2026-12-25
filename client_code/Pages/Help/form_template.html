@@ -4,7 +4,7 @@
       <div class="td-head">
         <div>
           <h1 class="td-h1">Commands</h1>
-          <p class="td-sub">Start typing anywhere on the page: the command line catches it. Press Enter (or GO) to run, the arrow keys for suggestions and your last commands.</p>
+          <p class="td-sub">You don't have to learn these. Start typing anywhere on the page: the command line catches it and lists what fits. Type a ticker and it shows what you can do with it. Enter runs it, the arrow keys move through the list.</p>
         </div>
       </div>
       <section class="td-panel">
@@ -16,7 +16,11 @@
             <tr><th scope="row"><code>NVDA N</code></th><td>Headlines for one company. N alone shows the whole market's.</td></tr>
             <tr><th scope="row"><code>NVDA BT</code></th><td>Backtest a trading rule on it.</td></tr>
             <tr><th scope="row"><code>NVDA W</code></th><td>Add it to your watchlist (free account).</td></tr>
-            <tr><th scope="row"><code>AAPL VS MSFT</code></th><td>Compare two symbols on one chart, as % change. COMP AAPL MSFT does the same.</td></tr>
+            <tr><th scope="row"><code>AAPL VS MSFT VS GOOGL</code></th><td>Compare two to six symbols on one scale, from the first day they all have a price, with and without dividends.</td></tr>
+            <tr><th scope="row"><code>NVDA NOTE</code></th><td>Write a dated note on it. It keeps the price of that day and puts a flag on the chart (free account).</td></tr>
+            <tr><th scope="row"><code>$W</code></th><td>A ticker spelled like a command: <code>$W</code> is the company Wayfair, <code>W</code> your watchlist.</td></tr>
+            <tr><th scope="row"><code>MAP</code></th><td>Today's market as a 3D relief: gains rise above the ground, losses sink below it.</td></tr>
+            <tr><th scope="row"><code>HOLD</code></th><td>Your holdings: what they are worth and made, with splits, dividends and exchange rates worked out.</td></tr>
             <tr><th scope="row"><code>WEI</code></th><td>World equity indices: the markets board.</td></tr>
             <tr><th scope="row"><code>TOP</code></th><td>Today's biggest moves among large US companies.</td></tr>
             <tr><th scope="row"><code>SECF</code></th><td>The eleven US sectors, as a heat map.</td></tr>
@@ -34,7 +38,7 @@
         <h2>Symbols</h2>
         <p>Ticker Desk uses Yahoo Finance symbols. Indices start with <code>^</code> (<code>^GSPC</code>, <code>^N225</code>), currencies end in <code>=X</code> (<code>EURUSD=X</code>), futures in <code>=F</code> (<code>CL=F</code> for crude oil), coins in <code>-USD</code>. Shares outside the US carry the exchange: <code>SHEL.L</code> (London), <code>7203.T</code> (Tokyo), <code>MC.PA</code> (Paris).</p>
         <h2>About the data</h2>
-        <p>Prices come from Yahoo Finance and can be delayed by 15 minutes or more; headlines come from Yahoo Finance and Google News. Answers are kept for a minute or more so the desk stays quick. When a feed is slow, you see the last good copy, marked as older.</p>
+        <p>Prices come from Yahoo Finance and can be delayed by 15 minutes or more; headlines come from Yahoo Finance and Google News. The small time beside every symbol is the time of that price: minutes ago while a market trades, or the date and exchange time of its last trade. Answers are kept for a minute or more so the desk stays quick. When Yahoo is slow or limits the desk, you see the last good copy with its own time, and the page says so. Nothing is ever filled in.</p>
         <p>Backtests trade at each day's close, with the signal from the day before and your costs on every buy and sell. Risk numbers use daily closes over the period you pick. Past results don't predict future ones, and nothing here is investment advice.</p>
       </section>
     </div>

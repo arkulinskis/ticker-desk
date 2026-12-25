@@ -1,7 +1,8 @@
 /* Ticker Desk drawing engine: SVG charts the Python side can't draw quickly.
    Python components call TD.draw(el, kind, dataJson, optsJson) and TD.destroy(el). Kinds:
      price  candles or a line, volume, SMA 20/50/200, Bollinger bands, RSI pane, compare line, crosshair readout
-     line   one or more curves over dates (equity "growth of 1" or drawdowns), hover readout
+     line   one or more curves over dates (equity "growth of 1", drawdowns, or mode 'money' = amounts), hover readout
+     multi  two to six symbols as % change from one shared start, names at the line ends, hover readout
      spark  a tiny intraday line with the previous close dashed
      heat   a correlation matrix
      hero   the landing page's live mini-terminal (typing + the chart drawing itself)
@@ -148,7 +149,7 @@
   };
   function render(st) {
     if (!st.el.isConnected && st.el.clientWidth === 0) { st.pending = true; }
-    var fn = { price: drawPrice, line: drawLine, spark: drawSpark, heat: drawHeat, hero: drawHero }[st.kind];
+    var fn = { price: drawPrice, line: drawLine, multi: drawMulti, spark: drawSpark, heat: drawHeat, hero: drawHero }[st.kind];
     if (!fn || st.data === null || st.data === undefined) { st.el.textContent = ''; return; }
     try { fn(st); } catch (e) { console.error('TD.' + st.kind, e); }
   }
@@ -292,6 +293,16 @@
       S('path', { d: pathOf(xs, r.map(function (v) { return v === null ? null : RY(v); })), fill: 'none', stroke: P.accent, 'stroke-width': 1.3 }, svg);
       T(svg, L + 4, rt + 11, 'RSI 14', { fill: P.muted, class: 'td-t' });
     }
+    // the member's notes: a small flag at the day each was written
+    (o.marks || []).forEach(function (m) {
+      if (m[0] < d.t[0] - 86400) return;
+      var i = d.t.length - 1;
+      while (i > 0 && d.t[i] > m[0]) i--;
+      var fy = Math.max(TOP + 12, Y(cmp ? main[i] : hi[i]) - 14), fg = S('g', { class: 'td-mark' }, svg);
+      S('line', { x1: X(i), x2: X(i), y1: fy, y2: fy + 12, stroke: P.brand, 'stroke-width': 1.4 }, fg);
+      S('path', { d: 'M' + X(i) + ' ' + (fy - 7) + 'l9 3.5l-9 3.5z', fill: P.brand }, fg);
+      S('title', {}, fg).textContent = m[1];
+    });
     // legend
     var lg = S('g', {}, svg), lx = L + 2;
     var leg = cmp ? [{ c: P.brand, t: d.symbol || 'Main' }, { c: P.accent, t: cmp.symbol }] : studies.filter(function (s) { return s.name; }).map(function (s) { return { c: s.color, t: s.name }; });
@@ -345,10 +356,11 @@
     var L = 6, R = phone ? 52 : 60, TOP = 30, BOT = 22, plotW = W - L - R, plotH = H - TOP - BOT;
     var svg = svgFor(st, W, H, o.label), n = d.d.length;
     if (!n) return;
-    var dd = d.mode === 'dd';
+    var dd = d.mode === 'dd', cash = d.mode === 'money';
+    var say = function (v, places) { return cash ? (o.sign || '') + (Math.abs(v) >= 1e4 ? big(v) : fmt(v, 0)) : pct(v, places); };
     var series = d.series.map(function (s) {
-      return { name: s.name, color: P[s.role] || P.brand, y: s.y.map(function (v) { return dd ? v : v - 1; }), width: s.role === 'brand' ? 2 : 1.4 };
-    });
+      return { name: s.name, color: P[s.role] || P.brand, y: s.y.map(function (v) { return dd || cash ? v : v - 1; }), width: s.role === 'brand' ? 2 : 1.4 };
+    }).filter(function (s) { return s.y.length === n; });
     var vals = []; series.forEach(function (s) { vals = vals.concat(s.y); });
     var mn = Math.min.apply(null, vals.concat([0])), mx = Math.max.apply(null, vals.concat([0]));
     var pad = (mx - mn) * 0.06 || 0.01; mn -= pad; if (!dd) mx += pad; else mx = Math.max(mx, 0) + pad * 0.3;
@@ -358,7 +370,7 @@
     tk.ticks.forEach(function (v) {
       var y = Y(v);
       S('line', { x1: L, x2: L + plotW, y1: y, y2: y, stroke: P.line, 'stroke-width': v === 0 ? 1.4 : 1 }, g);
-      T(g, W - R + 8, y + 4, pct(v, Math.abs(tk.step) < 0.05 ? 1 : 0).replace('+0%', '0%'), { fill: P.muted, class: 'td-t' });
+      T(g, W - R + 8, y + 4, say(v, Math.abs(tk.step) < 0.05 ? 1 : 0).replace('+0%', '0%'), { fill: P.muted, class: 'td-t' });
     });
     var labels = phone ? 3 : 6, used = -1e9;
     for (var q = 0; q < labels; q++) {
@@ -377,7 +389,7 @@
     });
     var ro = T(svg, L + 2, 14, '', { fill: P.ink, class: 'td-t td-read' });
     function readout(i) {
-      ro.textContent = isoLabel(d.d[i], true) + '   ' + series.map(function (s) { return s.name + ' ' + pct(s.y[i], 1); }).join('   ');
+      ro.textContent = isoLabel(d.d[i], true) + '   ' + series.map(function (s) { return s.name + ' ' + (cash ? (o.sign || '') + fmt(s.y[i], 0) : pct(s.y[i], 1)); }).join('   ');
     }
     readout(n - 1);
     var vline = S('line', { y1: TOP, y2: TOP + plotH, stroke: P.muted, 'stroke-dasharray': '3 3', visibility: 'hidden' }, svg);
@@ -391,6 +403,61 @@
     hit.addEventListener('pointermove', move);
     hit.addEventListener('pointerdown', move);
     hit.addEventListener('pointerleave', function () { vline.setAttribute('visibility', 'hidden'); readout(n - 1); });
+  }
+
+  /* ------------------------------------------------------------------------------------------ comparing 2 to 6 symbols */
+  function drawMulti(st) {
+    var el = st.el, d = st.data, P = palette(el), n = d.t.length;
+    var W = Math.max(280, el.clientWidth || 640), phone = W < 560, H = st.opts.height || (phone ? 320 : 420);
+    var L = 6, R = phone ? 62 : 92, TOP = 30, BOT = 24, plotW = W - L - R, plotH = H - TOP - BOT;
+    var svg = svgFor(st, W, H, st.opts.label);
+    var cols = d.s.map(function (_s, i) { return col(el, '--s' + (i + 1), P.brand); });
+    var vals = [0].concat.apply([0], d.y), mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals), pad = (mx - mn) * 0.06 || 0.01;
+    mn -= pad; mx += pad;
+    var X = function (i) { return L + i / Math.max(1, n - 1) * plotW; }, Y = function (v) { return TOP + (mx - v) / (mx - mn) * plotH; };
+    var tk = niceTicks(mn, mx, phone ? 4 : 6), g = S('g', {}, svg);
+    tk.ticks.forEach(function (v) {
+      S('line', { x1: L, x2: L + plotW, y1: Y(v), y2: Y(v), stroke: v === 0 ? P.muted : P.line, 'stroke-width': 1 }, g);
+      T(g, L + 2, Y(v) - 4, pct(v, Math.abs(tk.step) < 0.05 ? 1 : 0).replace('+0%', '0%'), { fill: P.muted, class: 'td-t' });
+    });
+    var labels = phone ? 3 : 6, used = -1e9;
+    for (var q = 0; q < labels; q++) {
+      var idx = Math.min(n - 1, Math.round((q + 0.5) * (n - 1) / labels));
+      if (X(idx) - used < 70) continue;
+      used = X(idx);
+      T(g, X(idx), H - 7, timeLabel(d.t[idx], d.off, d.range), { fill: P.muted, class: 'td-t', 'text-anchor': 'middle' });
+    }
+    var xs = d.t.map(function (_t, i) { return X(i); });
+    for (var k = d.s.length - 1; k >= 0; k--) {
+      S('path', { d: pathOf(xs, d.y[k].map(Y)), fill: 'none', stroke: cols[k], 'stroke-width': k ? 1.6 : 2.4, 'stroke-linejoin': 'round' }, svg);
+    }
+    // each name sits at the end of its own line; names that would overlap are pushed apart
+    var ends = d.s.map(function (s, i) { return { s: s, i: i, y: Y(d.y[i][n - 1]) }; }).sort(function (a, b) { return a.y - b.y; });
+    for (var e = 1; e < ends.length; e++) ends[e].y = Math.max(ends[e].y, ends[e - 1].y + 15);
+    var over = ends[ends.length - 1].y - (TOP + plotH);
+    if (over > 0) for (e = ends.length - 1; e >= 0; e--) ends[e].y = Math.min(ends[e].y, TOP + plotH - (ends.length - 1 - e) * 15);
+    ends.forEach(function (x) { T(svg, L + plotW + 7, x.y + 4, x.s.length > 9 ? x.s.slice(0, 8) + '.' : x.s, { fill: cols[x.i], class: 'td-t td-strong' }); });
+    var ro = T(svg, L + 2, 14, '', { fill: P.ink, class: 'td-t td-read' });
+    var vline = S('line', { y1: TOP, y2: TOP + plotH, stroke: P.muted, 'stroke-dasharray': '3 3', visibility: 'hidden' }, svg);
+    var dots = d.s.map(function (_s, i) { return S('circle', { r: 3.2, fill: cols[i], stroke: P.surface, 'stroke-width': 1.2, visibility: 'hidden' }, svg); });
+    function readout(i) {
+      ro.textContent = '';
+      var a = [[fullTime(d.t[i], d.off, d.intraday).replace(/^\w+ /, ''), P.ink]];
+      if (!phone || d.s.length < 3) d.s.forEach(function (s, j) { a.push(['  ' + s + ' ' + pct(d.y[j][i], 1), cols[j]]); });
+      a.forEach(function (x) { var t = S('tspan', { fill: x[1] }, ro); t.textContent = x[0]; });
+    }
+    readout(n - 1);
+    var hit = S('rect', { x: L, y: TOP, width: plotW, height: plotH, fill: 'transparent', class: 'td-hit' }, svg);
+    function show(on) { [vline].concat(dots).forEach(function (m) { m.setAttribute('visibility', on ? 'visible' : 'hidden'); }); }
+    function move(ev) {
+      var box = svg.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.round(((ev.clientX - box.left) * (W / box.width) - L) / plotW * (n - 1))));
+      vline.setAttribute('x1', X(i)); vline.setAttribute('x2', X(i));
+      dots.forEach(function (m, j) { m.setAttribute('cx', X(i)); m.setAttribute('cy', Y(d.y[j][i])); });
+      show(true); readout(i);
+    }
+    hit.addEventListener('pointermove', move);
+    hit.addEventListener('pointerdown', move);
+    hit.addEventListener('pointerleave', function () { show(false); readout(n - 1); });
   }
 
   /* ------------------------------------------------------------------------------------------ sparkline */
@@ -482,17 +549,44 @@
     })();
   }
 
-  /* New York clock for the header: regular session Monday to Friday 9:30-16:00 (holidays not known) */
+  /* New York clock for the header: the regular session, with the NYSE's holidays and 13:00 closes (same rules as server Clock.py) */
+  function nth(y, m, dow, n) { var f = new Date(Date.UTC(y, m, 1)).getUTCDay(); return 1 + (dow - f + 7) % 7 + 7 * (n - 1); }
+  function goodFriday(y) {
+    var a = y % 19, b = Math.floor(y / 100), c = y % 100, g = Math.floor((8 * b + 13) / 25), h = (19 * a + b - Math.floor(b / 4) - g + 15) % 30;
+    var l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - c % 4) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114;
+    var e = new Date(Date.UTC(y, Math.floor(n / 31) - 1, n % 31 + 1 - 2));
+    return [e.getUTCMonth(), e.getUTCDate()];
+  }
+  TD.nyseDay = function (y, m, d) {                 // m 0-11 -> {shut: name or '', close: minutes}
+    var dow = new Date(Date.UTC(y, m, d)).getUTCDay(), why = '';
+    if (dow === 0 || dow === 6) return { shut: 'weekend', close: 0 };
+    [[0, 1, "New Year's Day"], [5, 19, 'Juneteenth'], [6, 4, 'Independence Day'], [11, 25, 'Christmas Day']].forEach(function (f) {
+      var fd = new Date(Date.UTC(y, f[0], f[1])).getUTCDay(), day = f[1] + (fd === 0 ? 1 : fd === 6 && f[0] !== 0 ? -1 : 0);
+      if (m === f[0] && d === day) why = f[2];
+    });
+    if (dow === 1) {
+      if (m === 0 && d === nth(y, 0, 1, 3)) why = 'Martin Luther King Jr. Day';
+      if (m === 1 && d === nth(y, 1, 1, 3)) why = "Presidents' Day";
+      if (m === 4 && d > 24) why = 'Memorial Day';
+      if (m === 8 && d < 8) why = 'Labor Day';
+    }
+    var tg = nth(y, 10, 4, 4), gf = goodFriday(y);
+    if (m === 10 && d === tg) why = 'Thanksgiving';
+    if (m === gf[0] && d === gf[1]) why = 'Good Friday';
+    var early = (m === 11 && d === 24) || (m === 6 && d === 3) || (m === 10 && d === tg + 1);
+    return { shut: why, close: early ? 780 : 960 };
+  };
   TD.nyClock = function () {
-    var parts = {};
+    var p = {};
     try {
-      new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour12: false, weekday: 'short', hour: '2-digit', minute: '2-digit' })
-        .formatToParts(new Date()).forEach(function (p) { parts[p.type] = p.value; });
+      new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour12: false, year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+        .formatToParts(new Date()).forEach(function (q) { p[q.type] = q.value; });
     } catch (e) { return { time: '', open: false, label: '' }; }
-    var h = +parts.hour % 24, m = +parts.minute, mins = h * 60 + m;
-    var open = ['Sat', 'Sun'].indexOf(parts.weekday) < 0 && mins >= 570 && mins < 960;
+    var h = +p.hour % 24, m = +p.minute, mins = h * 60 + m, day = TD.nyseDay(+p.year, +p.month - 1, +p.day);
+    var open = !day.shut && mins >= 570 && mins < day.close;
     var time = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
-    return { time: time, open: open, label: 'New York ' + time + (open ? ', market open' : ', market closed') };
+    var why = day.shut || (open && day.close === 780 ? 'closes 13:00 today' : '');
+    return { time: time, open: open, label: 'New York ' + time + (open ? ', market open' : ', market closed') + (why ? ' (' + why + ')' : '') };
   };
 
   TD.version = 1;

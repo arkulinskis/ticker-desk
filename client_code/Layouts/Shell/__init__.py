@@ -26,6 +26,7 @@ class Shell(ShellTemplate):
         self.copyright_label.text = "© %d Ticker Desk" % datetime.date.today().year
         self._outside = anvil.js.report_exceptions(self._close_menu_outside)
         self._keys = anvil.js.report_exceptions(self._key)
+        self._left = anvil.js.report_exceptions(self._leave_cmd)
         self._cmd_keys = anvil.js.report_exceptions(self._cmd_key)
         self._sel, self._hist = -1, -1
         self.suggest_box.visible = False
@@ -86,6 +87,10 @@ class Shell(ShellTemplate):
         if page == "watch-add":
             self._watch_add(args[0])
             return
+        if page == "note":
+            terminal.set_last_symbol(args[0])
+            state.store_set("open-notes", args[0])
+            page = "chart"
         if page in ("chart", "news", "backtest") and args:
             terminal.set_last_symbol(args[0])
         getattr(state.control(self.cmd_box), "blur")()
@@ -118,6 +123,23 @@ class Shell(ShellTemplate):
         else:
             self.run(self.cmd_box.text or "")
 
+    @handle("cmd_box", "focus")
+    def cmd_box_focus(self, **event_args):
+        """Nothing typed yet: show the last commands and a few to try, so nobody has to know a code first."""
+        if not (self.cmd_box.text or "").strip():
+            self._sel = -1
+            self.suggest_panel.items = [dict(i, on=False) for i in terminal.starters()]
+            self.suggest_box.visible = True
+
+    @handle("cmd_box", "lost_focus")
+    def cmd_box_lost_focus(self, **event_args):
+        window.setTimeout(self._left, 250)  # a click on a suggestion comes first
+
+    def _leave_cmd(self, *args):
+        active = window.document.activeElement
+        if not (active and getattr(active, "closest", None) and active.closest(".td-cmd")):
+            self.suggest_box.visible = False
+
     @handle("cmd_box", "change")
     def cmd_box_change(self, **event_args):
         self._hist = -1
@@ -145,7 +167,7 @@ class Shell(ShellTemplate):
         if key not in ("ArrowDown", "ArrowUp"):
             return
         items = list(self.suggest_panel.items or [])
-        if self.suggest_box.visible and items:
+        if self.suggest_box.visible and items and (key == "ArrowDown" or self._sel >= 0 or (self.cmd_box.text or "").strip()):
             event.preventDefault()
             step = 1 if key == "ArrowDown" else -1
             self._sel = max(-1, min(len(items) - 1, self._sel + step))

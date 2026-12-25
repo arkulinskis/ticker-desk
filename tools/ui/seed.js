@@ -38,7 +38,22 @@
     type(box, 'Retirement core, rebalanced every January (very long name to test wrapping)');
     $$('.name-prompt .anvil-role-btn-primary button')[0].click();
     await until(() => !$('.name-prompt') && $$('.anvil-role-pc-del button').some((b) => b.offsetParent), 'portfolio saved', 30000);
-    window.SEED = { home: '#markets' };
+    // the holdings ledger: a CSV through the import dialog (one trade before a split, one in pence)
+    window.UI_READY = false; location.hash = '#holdings';
+    await until(() => window.UI_READY && $$('.hl').length >= 3, 'holdings example', 60000);
+    $$('.anvil-role-ic-inbox button')[0].click();
+    const csv = await until(() => $('.imp textarea'), 'import dialog');
+    type(csv, 'date,side,symbol,shares,price,fee\n2023-05-15,buy,NVDA,4,289.5,1\n2024-02-20,buy,SHEL.L,200,2520,5\n2024-06-03,buy,SPY,12,,0\n2025-03-12,buy,ASML,3,,2\n2025-11-05,sell,NVDA,10,,1\n2025-01-15,buy,BTC-USD,0.05,,3');
+    const press = (label) => $$('.imp button').find((b) => b.offsetParent && b.textContent.trim() === label);
+    press('Read the trades').click();
+    (await until(() => press('Add them'), 'trades read', 30000)).click();
+    await until(() => !$('.imp') && $$('.tl').length === 6 && $$('a.hl').length >= 4, 'ledger saved', 60000);
+    window.UI_READY = false; location.hash = '#chart/NVDA';
+    await until(() => window.UI_READY && $('.anvil-role-nt-box'), 'chart', 60000);
+    type($('.anvil-role-nt-box'), 'Data centre orders are the whole story. Look again if growth drops under 30%.');
+    $$('#ch-notes button').find((b) => /Save with/.test(b.textContent)).click();
+    await until(() => $$('.nt').length === 1, 'note saved', 30000);
+    window.SEED = { home: '#markets', compare: '#chart/NVDA/1Y/AMD,INTC,SPY' };
     return window.SEED;
   } catch (e) {
     return { error: String(e && e.message || e) };

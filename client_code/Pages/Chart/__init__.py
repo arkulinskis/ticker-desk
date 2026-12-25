@@ -11,16 +11,16 @@ DEFAULT_OPTS = {"style": "candle", "sma20": False, "sma50": True, "sma200": Fals
 
 
 class Chart(ChartTemplate):
-    """#chart/SYMBOL[/RANGE[/COMPARE]] (GP): the price chart with studies, the quote header, key numbers and the
-    latest headlines. The chart's settings (style, studies) are kept in this browser."""
+    """#chart/SYMBOL[/RANGE[/COMPARE]] (GP): the price chart with studies, the quote header, key numbers, the member's
+    dated notes (flags on the chart) and the latest headlines. COMPARE = "AMD,INTC": up to six symbols on one scale. The chart's settings (style, studies) are kept in this browser."""
 
     def __init__(self, args=(), **properties):
         super().__init__(**properties)
         self.sym = (args[0] if args else terminal.last_symbol()).upper()
         self.rng = args[1].upper() if len(args) > 1 and args[1].upper() in RANGES else "1Y"
-        self.cmp = args[2].upper() if len(args) > 2 else ""
+        self.cmp = [s for s in (args[2].upper().split(",") if len(args) > 2 else []) if s and s != self.sym][:terminal.COMPARE_MAX - 1]
+        self.marks = []
         self.data = None
-        self.cmp_json = ""
         saved = state.load_json("chart-opts", {})
         self.opts = dict(DEFAULT_OPTS)
         if isinstance(saved, dict):
@@ -38,6 +38,13 @@ class Chart(ChartTemplate):
             state.set_attr(link, "href", router.href(page, self.sym))
         state.set_attr(self.find_link, "href", router.href("find", self.sym))
         self.watch_button.visible = True
+        self.multi_view.visible = self.compare_table.visible = False
+        self.compare_panel.add_event_handler("x-remove", self._drop_compare)
+        self.notes_panel.add_event_handler("x-delete", self._delete_note)
+        self.note_form.visible = bool(state.me())
+        self.notes_guest.visible = not state.me()
+        state.set_control_attr(self.note_box, "aria-label", "A note on %s" % self.sym)
+        state.set_control_attr(self.note_box, "maxlength", 1000)
         self._show_controls()
         self._load()
         window.setTimeout(self._later, 40)
@@ -65,18 +72,23 @@ class Chart(ChartTemplate):
         tone = "t-" + (h.get("tone") or "flat")
         self.chg.role = ["ch-chg", tone]
         self.pct.role = ["ch-chg", tone]
-        self.asof.text = ("Older copy, the feed is slow · " if d.get("stale") else "") + "updated " + (state.ago(d["fetched"]) or "now")
-        self.cmp_json = ""
-        if self.cmp:
-            c = anvil.server.call("get_chart", self.cmp, self.rng)
-            if c.get("ok"):
-                self.cmp_json = c["series_json"]
-                self.compare_box.text = self.cmp
-            else:
-                state.toast(c.get("error") or "No prices for %s." % self.cmp, "error")
-                self.cmp = ""
+        self.asof.text = ("Older copy, the feed is slow · " if d.get("stale") else "") + "price from " + (h.get("age_s") or "an unknown time")
         self.clear_compare.visible = bool(self.cmp)
         self._draw()
+        if self.cmp:
+            self._compare()
+
+    def _compare(self):
+        c = anvil.server.call("get_compare", [self.sym] + self.cmp, self.rng)
+        ok = bool(c.get("ok"))
+        self.price_view.visible, self.multi_view.visible, self.compare_table.visible = not ok, ok, ok
+        if not ok:
+            state.toast(c.get("error") or "These can't be compared right now.", "error")
+            return
+        names = " vs ".join(c["symbols"])
+        self.multi.set_all(c["lines_json"], {}, "", "%s, percent change over %s. The table below has the numbers." % (names, _range_words(self.rng)))
+        self.compare_panel.items = c["rows"]
+        self.period.text = "%% change over %s, from the first moment all of them have a price. %s" % (_range_words(self.rng), c["note"])
 
     def _draw(self):
         d = self.data
@@ -86,18 +98,24 @@ class Chart(ChartTemplate):
         sma = [p for p, k in ((20, "sma20"), (50, "sma50"), (200, "sma200")) if o.get(k)]
         meta = {"places": d["places"], "range": d["range"], "intraday": d["intraday"], "gmtoffset": d["gmtoffset"],
                 "symbol": d["symbol"]}
-        opts = {"style": o["style"], "sma": sma, "bb": o["bb"], "rsi": o["rsi"], "vol": o["vol"], "meta": meta,
-                "compare_symbol": self.cmp}
+        opts = {"style": o["style"], "sma": sma, "bb": o["bb"], "rsi": o["rsi"], "vol": o["vol"], "meta": meta, "marks": self.marks}
         label = "%s price chart, %s, %s over the period" % (d["symbol"], d["range"], d["period_s"])
-        self.chart.set_all(d["series_json"], opts, self.cmp_json, label)
-        what = "%s vs %s" % (self.sym, self.cmp) if self.cmp else self.sym
-        self.period.text = "%s over %s: %s%s" % (what, _range_words(d["range"]), d["period_s"],
-                                                 " (compared as % change from the start)" if self.cmp else "")
+        self.chart.set_all(d["series_json"], opts, "", label)
+        if not self.cmp:
+            self.period.text = "%s over %s: %s" % (self.sym, _range_words(d["range"]), d["period_s"])
 
     def _load_side(self, *args):
         if state.me():
             syms = state.call_quiet("watch_symbols") or []
             self._watching = self.sym in list(syms)
+            self._show_notes(state.call_quiet("ticker_notes", self.sym) or [])
+        if state.store_get("open-notes") == self.sym:  # came here with "NVDA NOTE" or from the watchlist
+            state.store_set("open-notes", "")
+            box = window.document.getElementById("ch-notes")
+            if box:
+                box.scrollIntoView({"block": "center"})
+            if state.me():
+                state.focus(self.note_box)
         self._show_watch()
         s = state.call_quiet("get_stats", self.sym)
         rows = (s or {}).get("rows") or []
@@ -109,6 +127,28 @@ class Chart(ChartTemplate):
         self.news_panel.items = items[:5]
         self.news_note.visible = not items
         self.news_note.text = "" if items else "No recent headlines for %s." % self.sym
+
+    # ---- notes
+    def _show_notes(self, notes):
+        self.notes_panel.items = notes
+        self.marks = [[window.Date.parse(n["created"]) / 1000, "%s: %s" % (state.short_date(n["created"]), n["text"][:120])] for n in notes]
+        if self.marks:
+            self._draw()
+
+    @handle("note_button", "click")
+    def note_button_click(self, **event_args):
+        r = state.call("add_note", self.sym, self.note_box.text or "")
+        if r:
+            self.note_box.text = ""
+            state.toast("Note saved", "ok")
+            self._show_notes(state.call_quiet("ticker_notes", self.sym) or [])
+
+    def _delete_note(self, item, **event_args):
+        if confirm("Delete this note? It can't be brought back.", title="Delete note", buttons=[("Cancel", False), ("Delete", True)]):
+            if state.call("delete_note", item["id"]) is not None:
+                self.marks = []
+                self._show_notes(state.call_quiet("ticker_notes", self.sym) or [])
+                self._draw()
 
     # ---- controls
     def _show_controls(self):
@@ -140,7 +180,7 @@ class Chart(ChartTemplate):
 
     def range_click(self, event):
         rng = event.currentTarget.getAttribute("data-range")
-        router.go("chart", self.sym, rng, self.cmp)
+        router.go("chart", self.sym, rng, ",".join(self.cmp))
 
     def style_click(self, event):
         self.opts["style"] = event.currentTarget.getAttribute("data-style")
@@ -175,11 +215,18 @@ class Chart(ChartTemplate):
 
     @handle("compare_button", "click")
     def compare_button_click(self, **event_args):
-        other = (self.compare_box.text or "").strip().upper()
-        if not terminal.is_symbol(other):
-            state.toast("Type a symbol to compare with, like AMD or ^GSPC.", "error")
+        typed = [w for w in (self.compare_box.text or "").upper().replace(",", " ").split() if w != "VS"]
+        if not typed or not all(terminal.is_symbol(w) for w in typed):
+            state.toast("Type one or more symbols to compare with, like AMD ^GSPC.", "error")
             return
-        router.go("chart", self.sym, self.rng, other)
+        every = self.cmp + [w for w in dict.fromkeys(typed) if w not in self.cmp and w != self.sym]
+        if len(every) > terminal.COMPARE_MAX - 1:
+            state.toast("Up to %d symbols on one chart." % terminal.COMPARE_MAX, "error")
+            return
+        router.go("chart", self.sym, self.rng, ",".join(every))
+
+    def _drop_compare(self, symbol, **event_args):
+        router.go("chart", self.sym, self.rng, ",".join([s for s in self.cmp if s != symbol]))
 
     @handle("clear_compare", "click")
     def clear_compare_click(self, **event_args):

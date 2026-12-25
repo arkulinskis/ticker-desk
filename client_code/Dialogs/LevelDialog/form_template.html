@@ -1,0 +1,15 @@
+<div class="ui name-prompt">
+  <anvil-component type="Label" name="title_label" prop:role='["dlg-h"]' prop:text="Price level"></anvil-component>
+  <anvil-component type="Label" name="now_label" prop:role='["td-sub"]'></anvil-component>
+  <div class="lv-two">
+    <div class="td-field"><span class="td-label" aria-hidden="true">Tell me above</span><anvil-component type="TextBox" name="above_box" prop:role='["td-num-box"]'></anvil-component></div>
+    <div class="td-field"><span class="td-label" aria-hidden="true">Tell me below</span><anvil-component type="TextBox" name="below_box" prop:role='["td-num-box"]'></anvil-component></div>
+  </div>
+  <p class="td-hint">Ticker Desk checks this when you open your watchlist and while it stays open. It looks at every day's high and low since you set the level, so a move you slept through still shows up with its date. It sends no email or phone message.</p>
+  <anvil-component type="Label" name="message" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+  <div class="ui-row dlg-actions">
+    <anvil-component type="Button" name="remove_button" prop:text="Remove level" prop:role='["btn", "btn-ghost"]' prop:visible="false"></anvil-component>
+    <anvil-component type="Button" name="cancel_button" prop:text="Cancel" prop:role='["btn", "btn-ghost"]'></anvil-component>
+    <anvil-component type="Button" name="save_button" prop:text="Save level" prop:role='["btn", "btn-primary"]'></anvil-component>
+  </div>
+</div>

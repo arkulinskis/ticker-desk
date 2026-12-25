@@ -2,7 +2,7 @@
   <div class="qr">
     <a class="qr-link" anvil:name="link" href="#chart">
       <span class="qr-id">
-        <anvil-component type="Label" name="symbol" prop:role='["qr-sym"]' bind:text="self.item['symbol']"></anvil-component>
+        <span class="qr-top"><anvil-component type="Label" name="symbol" prop:role='["qr-sym"]' bind:text="self.item['symbol']"></anvil-component><anvil-component type="Label" name="age" prop:role='["qr-age"]'></anvil-component></span>
         <anvil-component type="Label" name="name" prop:role='["qr-name"]' bind:text="self.item['name']"></anvil-component>
       </span>
       <span class="qr-spark"><anvil-component type="Ticker_Desk.Components.Chart" name="spark" prop:kind="spark"></anvil-component></span>

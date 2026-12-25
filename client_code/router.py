@@ -3,7 +3,7 @@
 Links in templates are plain <a href="#markets">; code calls router.go("chart", "NVDA").
 
     PAGES[name] = (who may open it, browser-tab title)   who: None = anyone, "guest" = signed out only, "user", "admin"
-    NAV = the main menu (header + phone tab bar, everyone): (page, label, icon). At most 4.
+    NAV = the main menu (header + phone tab bar, everyone): (page, label, icon). At most 5.
 New page: add it to PAGES, to _form() and (if it belongs in the menu) to NAV.
 The terminal is open to visitors: only the watchlist (and saving things) needs an account.
 """
@@ -21,13 +21,14 @@ PAGES = {
     "news": (None, "Headlines"),
     "backtest": (None, "Backtest"),
     "risk": (None, "Portfolio risk"),
+    "holdings": (None, "Holdings"),
     "find": (None, "Find a symbol"),
     "help": (None, "Commands"),
     "watch": ("user", "Watchlist"),
     "profile": ("user", "Your profile"),
     "admin": ("admin", "Admin"),
 }
-NAV = [("markets", "Markets", "globe"), ("chart", "Chart", "candles"), ("backtest", "Backtest", "flask"), ("risk", "Risk", "gauge")]
+NAV = [("markets", "Markets", "globe"), ("chart", "Chart", "candles"), ("holdings", "Holdings", "layers"), ("backtest", "Backtest", "flask"), ("risk", "Risk", "gauge")]
 APP_NAME = "Ticker Desk"
 _r: dict = {"after": "", "listening": False, "page": None}
 
@@ -55,6 +56,9 @@ def _form(name):
     if name == "risk":
         from .Pages.Risk import Risk
         return Risk
+    if name == "holdings":
+        from .Pages.Holdings import Holdings
+        return Holdings
     if name == "find":
         from .Pages.Find import Find
         return Find

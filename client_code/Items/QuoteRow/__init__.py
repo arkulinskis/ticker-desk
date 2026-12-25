@@ -13,7 +13,12 @@ class QuoteRow(QuoteRowTemplate):
         super().__init__(**properties)
         it = self.item
         state.set_attr(self.link, "href", router.href("chart", it["symbol"]))
-        state.set_attr(self.link, "aria-label", "%s, %s, %s, %s" % (it["symbol"], it["name"], it["last_s"], it["pct_s"]))
+        age = it.get("age_s") or ""
+        self.age.text = age
+        self.age.role = ["qr-age", "qr-old"] if it.get("old") else ["qr-age"]
+        state.set_attr(self.age, "title", "The time of this price" + (": more than five days old" if it.get("old") else ""))
+        state.set_attr(self.link, "aria-label", "%s, %s, %s, %s%s" % (it["symbol"], it["name"], it["last_s"], it["pct_s"],
+                                                                      ", price from " + age if age else ""))
         self.pct.role = ["qr-num", "qr-pct", "t-" + (it.get("tone") or "flat")]
         self.chg.role = ["qr-num", "qr-chg", "t-" + (it.get("tone") or "flat")]
         self.spark.data = {"y": it.get("spark") or [], "tone": it.get("tone")}

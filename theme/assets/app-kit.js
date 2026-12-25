@@ -17,6 +17,7 @@
   };
   UI.ICONS = {
     home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>',
+    layers: '<path d="M12 3l9 5-9 5-9-5 9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/>',
     candles: '<path d="M6 3v4M6 15v6M12 2v3M12 13v4M18 6v5M18 18v3"/><rect x="4" y="7" width="4" height="8" rx=".5"/><rect x="10" y="5" width="4" height="8" rx=".5"/><rect x="16" y="11" width="4" height="7" rx=".5"/>',
     flask: '<path d="M9 3h6"/><path d="M10 3v6l-5.5 9.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7.5 15h9"/>',
     gauge: '<path d="M3.5 17a8.5 8.5 0 1 1 17 0"/><path d="M12 17l4-6"/><circle cx="12" cy="17" r="1.3"/>',

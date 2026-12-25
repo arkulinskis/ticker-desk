@@ -4,7 +4,9 @@
     parse("nvda us equity gp go") -> ("chart", ["NVDA"])
     parse("NVDA N") / ("N NVDA") / ("CN NVDA") -> ("news", ["NVDA"])
     parse("BT TSLA")         -> ("backtest", ["TSLA"])
-    parse("COMP NVDA AMD")   -> ("chart", ["NVDA", "1Y", "AMD"])     also "NVDA VS AMD"
+    parse("NVDA VS AMD VS INTC") -> ("chart", ["NVDA", "1Y", "AMD,INTC"])   also "COMP NVDA AMD INTC", up to six
+    parse("HOLD") -> the holdings ledger · parse("NVDA NOTE") -> ("chart", ["NVDA"]) with the cursor in the notes
+    parse("$W") / ("W US")   -> ("chart", ["W"])   a ticker that is spelled like a command
     parse("WEI") / "TOP" / "FX" / "CMDTY" / "CRYPTO" / "RATES" -> ("markets", [section])
     parse("PORT") / "W" / "N" / "HELP" / "BT" -> their pages
     parse("FIND tesla") or any words that aren't a command -> ("find", ["tesla"])
@@ -17,20 +19,23 @@ from . import state
 SYMBOL = re.compile(r"^[A-Z0-9^][A-Z0-9^=.\-]{0,14}$")
 NOISE = {"US", "EQUITY", "EQ", "INDEX", "CURNCY", "COMDTY", "GO", "<GO>"}
 FUNCS = {"GP": "chart", "G": "chart", "CHART": "chart", "DES": "chart", "GIP": "chart", "N": "news", "CN": "news",
-         "NEWS": "news", "BT": "backtest", "BACKTEST": "backtest", "W": "watch-add", "WATCH": "watch-add", "ADD": "watch-add"}
-SECTIONS = {"WEI": "", "WORLD": "", "MARKETS": "", "MKT": "", "MKTS": "", "TOP": "movers", "MOV": "movers", "MOVERS": "movers",
+         "NEWS": "news", "BT": "backtest", "BACKTEST": "backtest", "W": "watch-add", "WATCH": "watch-add", "ADD": "watch-add",
+         "NOTE": "note", "NOTES": "note"}
+SECTIONS = {"MAP": "map", "WEI": "", "WORLD": "", "MARKETS": "", "MKT": "", "MKTS": "", "TOP": "movers", "MOV": "movers", "MOVERS": "movers",
             "MOST": "movers", "FX": "fx", "FXC": "fx", "WCR": "fx", "CMDTY": "cmdty", "GLCO": "cmdty", "CRYPTO": "crypto",
             "XBT": "crypto", "RATES": "rates", "GOVT": "rates", "BTMM": "rates", "SECF": "sectors", "SECTORS": "sectors"}
 PAGES = {"HELP": "help", "H": "help", "?": "help", "N": "news", "NEWS": "news", "TOP N": "news", "W": "watch", "WATCH": "watch",
          "WL": "watch", "PORT": "risk", "RISK": "risk", "PRT": "risk", "BT": "backtest", "BACKTEST": "backtest", "FIND": "find",
-         "PROFILE": "profile"}
+         "PROFILE": "profile", "HOLD": "holdings", "HOLDINGS": "holdings", "PNL": "holdings", "LEDGER": "holdings"}
+COMPARE_MAX = 6
 
 # Commands and well-known symbols for the suggestions list: (code, what it does)
 COMMANDS = [
     ("WEI", "World equity indices"), ("TOP", "Top movers among US large caps"), ("FX", "Currencies"),
     ("CMDTY", "Commodities"), ("RATES", "US Treasury yields"), ("CRYPTO", "Crypto"), ("SECF", "Sector heat map"),
     ("N", "Market headlines"), ("W", "Your watchlist"), ("PORT", "Portfolio risk"), ("BT", "Backtest a strategy"),
-    ("HELP", "Every command"),
+    ("HELP", "Every command"), ("MAP", "The market as a 3D relief"),
+    ("HOLD", "What your holdings really made"),
 ]
 UNIVERSE = [
     ("AAPL", "Apple"), ("MSFT", "Microsoft"), ("NVDA", "NVIDIA"), ("AMZN", "Amazon"), ("GOOGL", "Alphabet"),
@@ -54,6 +59,12 @@ UNIVERSE = [
     ("BTC-USD", "Bitcoin"), ("ETH-USD", "Ether"), ("SOL-USD", "Solana"),
 ]
 _NAMES = {s: n for s, n in UNIVERSE}
+# What a ticker can do, offered as soon as one is typed
+ON_TICKER = [("", "Chart with studies and key numbers"), ("N", "Headlines about it"), ("VS SPY", "Compare with the S&P 500 (add more with VS)"),
+             ("BT", "Backtest a trading rule on it"), ("W", "Add it to your watchlist"), ("NOTE", "Write a dated note on it")]
+TRY = [("NVDA", "A ticker opens its chart"), ("MAP", "Today's market as a 3D relief"), ("HOLD", "What your holdings really made"),
+       ("AAPL VS MSFT VS GOOGL", "Up to six on one scale"), ("WEI", "World markets"), ("PORT", "Portfolio risk"),
+       ("FIND costco", "Search by name"), ("HELP", "Every command")]
 
 
 def is_symbol(word):
@@ -72,9 +83,13 @@ def parse(text):
     up = raw.upper()
     if up.startswith(("FIND ", "SEARCH ", "? ")):
         return ("find", [raw.split(" ", 1)[1].strip()])
+    if up.startswith("$") and is_symbol(up[1:]):
+        return ("chart", [up[1:]])
     words = [w for w in up.split(" ") if w not in NOISE]
     if not words:
         return None
+    if len(words) == 1 and is_symbol(words[0]) and up.split(" ")[-1] in ("US", "EQUITY", "EQ"):
+        return ("chart", [words[0]])  # "W US" is the company, "W" the watchlist
     joined = " ".join(words)
     if joined in SECTIONS:
         return ("markets", [SECTIONS[joined]] if SECTIONS[joined] else [])
@@ -83,10 +98,10 @@ def parse(text):
         if page == "backtest":
             return ("backtest", [last_symbol()])
         return (page, [])
-    if words[0] in ("COMP", "COMPARE", "HS") and len(words) == 3 and is_symbol(words[1]) and is_symbol(words[2]):
-        return ("chart", [words[1], "1Y", words[2]])
-    if len(words) == 3 and words[1] == "VS" and is_symbol(words[0]) and is_symbol(words[2]):
-        return ("chart", [words[0], "1Y", words[2]])
+    many = words[1:] if words[0] in ("COMP", "COMPARE", "HS") else words if "VS" in words[1:] else []
+    many = [w for w in many if w != "VS"]
+    if len(many) >= 2 and all(is_symbol(w) for w in many):
+        return ("chart", [many[0], "1Y", ",".join(many[1:COMPARE_MAX])])
     if len(words) == 2:
         a, b = words
         if b in FUNCS and is_symbol(a):
@@ -103,7 +118,18 @@ def suggest(text, limit=7):
     q = (text or "").strip().upper()
     if not q:
         return []
+    head = q.split(" ")[0]
+    known = head if head in _NAMES or (" " in text.strip() and is_symbol(head) and head not in FUNCS and head not in
+                                       ("FIND", "SEARCH", "COMP", "COMPARE", "HS", "TOP")) else ""
+    if known:  # a ticker is there: show what can be done with it (and the tickers it is the beginning of)
+        rest = q[len(known):].strip()
+        other = [] if rest else [{"code": s, "label": n, "run": s} for s, n in UNIVERSE if s != q and s.startswith(q)][:3]
+        return [{"code": (known + " " + f).strip(), "label": label, "run": (known + " " + f).strip()}
+                for f, label in ON_TICKER if f.startswith(rest)][:5 if other else 6] + other
     out = []
+    if q in PAGES or q in SECTIONS or q in FUNCS:
+        if len(q) < 5 and q.isalpha():
+            limit -= 1
     first = q.split(" ")[0]
     for code, label in COMMANDS:
         if code.startswith(first) and " " not in q:
@@ -115,9 +141,18 @@ def suggest(text, limit=7):
             break
     if len(out) < limit and len(q) > 1 and " " not in q and is_symbol(q) and not any(o["code"] == q for o in out):
         out.insert(0, {"code": q, "label": "Open the chart", "run": q})
+    if (q in PAGES or q in SECTIONS or q in FUNCS) and len(q) < 5 and q.isalpha():
+        out.append({"code": "$" + q, "label": "The ticker spelled %s, not the command" % q, "run": "$" + q})
     if len(q) > 2:
         out.append({"code": "FIND", "label": 'Search every market for "%s"' % text.strip(), "run": "FIND " + text.strip()})
     return out[:limit + 1]
+
+
+def starters():
+    """What the list shows before anything is typed: the last commands, then a few worth trying."""
+    seen = history()[:3]
+    out = [{"code": h, "label": "You ran this before", "run": h} for h in seen]
+    return out + [{"code": c, "label": label, "run": c} for c, label in TRY if c not in seen][:8 - len(out)]
 
 
 # ---------------------------------------------------------------- history and the last symbol looked at

@@ -14,6 +14,11 @@
       <anvil-component type="Label" name="note" prop:role='["msg-note"]' prop:visible="false"></anvil-component>
       <anvil-component type="Label" name="error" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
 
+      <section class="mk-relief" id="mk-map" aria-labelledby="mk-map-h">
+        <div class="td-panel-head"><h2 id="mk-map-h">40 large US companies today</h2><span class="td-fn">MAP</span></div>
+        <anvil-component type="Ticker_Desk.Components.Relief" name="relief" prop:label="3D map of 40 large US companies by today's change. The biggest moves are listed as text under Top movers."></anvil-component>
+      </section>
+
       <div class="mk-grid">
         <div class="mk-main">
           <anvil-component type="RepeatingPanel" name="groups_panel" prop:item_template="Ticker_Desk.Items.BoardGroup" prop:role='["mk-groups"]'></anvil-component>

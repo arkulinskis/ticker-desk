@@ -1,0 +1,106 @@
+<anvil-form layout="Ticker_Desk.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap td-wrap page-holdings">
+      <div class="td-head">
+        <div>
+          <h1 class="td-h1">Holdings</h1>
+          <anvil-component type="Label" name="status" prop:role='["td-sub"]' prop:text="Adding it all up..."></anvil-component>
+        </div>
+        <div class="ui-row ho-actions">
+          <anvil-component type="DropDown" name="base_drop" prop:role='["ho-base"]'></anvil-component>
+          <anvil-component type="Button" name="import_button" prop:text="Import" prop:role='["btn", "btn-sm", "ic-inbox"]'></anvil-component>
+          <anvil-component type="Button" name="export_button" prop:text="Export CSV" prop:role='["btn", "btn-sm", "ic-download"]'></anvil-component>
+        </div>
+      </div>
+
+      <div class="ho-note" anvil:name="example_note">
+        <p><b>Example.</b> Five made-up trades at the real prices of those days, so you can see what this page does.</p>
+        <anvil-component type="Button" name="own_button" prop:text="Start with my own trades" prop:role='["btn", "btn-sm", "btn-primary"]'></anvil-component>
+      </div>
+      <div class="ho-note" anvil:name="guest_note">
+        <p>Your trades are kept in this browser only. <a href="#auth/signup">Create a free account</a> to have them on every device.</p>
+      </div>
+      <div class="ho-note" anvil:name="move_note">
+        <anvil-component type="Label" name="move_text"></anvil-component>
+        <anvil-component type="Button" name="move_button" prop:text="Move them to my account" prop:role='["btn", "btn-sm", "btn-primary"]'></anvil-component>
+      </div>
+      <anvil-component type="Label" name="error" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+      <anvil-component type="Label" name="warnings" prop:role='["msg-note", "ho-warn"]' prop:visible="false"></anvil-component>
+
+      <div anvil:name="results">
+        <section class="ho-top" aria-label="Summary">
+          <div class="ho-sum">
+            <span class="ho-k">Worth now</span>
+            <anvil-component type="Label" name="value" prop:role='["ho-value"]'></anvil-component>
+            <div class="ho-line"><anvil-component type="Label" name="total" prop:role='["ho-total"]'></anvil-component><span class="ho-k">in total, dividends included</span></div>
+            <anvil-component type="Label" name="facts" prop:role='["td-sub"]'></anvil-component>
+            <h2 class="td-h2 ho-from">Where it came from</h2>
+            <dl class="ho-bars">
+              <div><dt>Prices moving</dt><dd class="ho-track"><i anvil:name="bar_price"></i></dd><dd><anvil-component type="Label" name="price" prop:role='["qr-num"]'></anvil-component></dd></div>
+              <div><dt>Dividends</dt><dd class="ho-track"><i anvil:name="bar_div"></i></dd><dd><anvil-component type="Label" name="div" prop:role='["qr-num"]'></anvil-component></dd></div>
+              <div><dt>Exchange rates</dt><dd class="ho-track"><i anvil:name="bar_fx"></i></dd><dd><anvil-component type="Label" name="fx" prop:role='["qr-num"]'></anvil-component></dd></div>
+            </dl>
+          </div>
+          <div class="ho-relief" anvil:name="relief_box">
+            <anvil-component type="Ticker_Desk.Components.Relief" name="relief" prop:label="3D map of your holdings: size is value, height is today's change. The table below has the same numbers."></anvil-component>
+          </div>
+        </section>
+
+        <section class="ho-sec" anvil:name="curve_box">
+          <h2 class="td-h2">Worth against what you put in</h2>
+          <anvil-component type="Ticker_Desk.Components.Chart" name="curve" prop:kind="line"></anvil-component>
+          <anvil-component type="Label" name="spy" prop:role='["td-hint"]'></anvil-component>
+        </section>
+
+        <section class="ho-sec">
+          <div class="td-panel-head"><h2>By symbol</h2><anvil-component type="Button" name="risk_button" prop:text="Measure the risk of this mix" prop:role='["btn", "btn-sm", "ic-gauge"]'></anvil-component></div>
+          <div class="hl hl-head" aria-hidden="true"><span>Symbol</span><span>Shares</span><span>Paid, avg</span><span>Last price</span><span>Value now</span><span>From price</span><span>Dividends</span><span>From currency</span><span>In total</span></div>
+          <anvil-component type="RepeatingPanel" name="rows_panel" prop:item_template="Ticker_Desk.Items.HoldLine" prop:role='["hl-list"]'></anvil-component>
+        </section>
+      </div>
+
+      <div class="ho-split">
+        <section class="ho-form" id="ho-form" aria-labelledby="ho-add">
+          <h2 class="td-h2" id="ho-add">Add a trade</h2>
+          <div class="ui-seg" role="group" aria-label="Buy or sell">
+            <button type="button" data-side="buy" class="on" anvil:name="side_buy" anvil:on-dom:click="self.side_click">Buy</button>
+            <button type="button" data-side="sell" anvil:name="side_sell" anvil:on-dom:click="self.side_click">Sell</button>
+          </div>
+          <div class="ho-fields">
+            <div class="td-field"><span class="td-label" aria-hidden="true">Symbol</span><anvil-component type="TextBox" name="symbol_box" prop:placeholder="NVDA" prop:role='["td-sym-box"]'></anvil-component></div>
+            <label class="td-field"><span class="td-label">Date</span><input type="date" anvil:name="date_in"></label>
+            <div class="td-field"><span class="td-label" aria-hidden="true">Shares</span><anvil-component type="TextBox" name="shares_box" prop:placeholder="10" prop:role='["td-num-box"]'></anvil-component></div>
+            <div class="td-field"><span class="td-label" aria-hidden="true">Price each</span><anvil-component type="TextBox" name="price_box" prop:placeholder="that day's close" prop:role='["td-num-box"]'></anvil-component></div>
+            <div class="td-field"><span class="td-label" aria-hidden="true">Fee</span><anvil-component type="TextBox" name="fee_box" prop:placeholder="0" prop:role='["td-num-box"]'></anvil-component></div>
+          </div>
+          <p class="td-hint">Type shares and price as they were on that day: later splits are worked out for you. London shares are quoted in pence.</p>
+          <anvil-component type="Label" name="form_error" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+          <anvil-component type="Button" name="add_button" prop:text="Add trade" prop:role='["btn", "btn-primary", "ic-plus"]'></anvil-component>
+        </section>
+        <section aria-labelledby="ho-trades">
+          <h2 class="td-h2" id="ho-trades">Your trades</h2>
+          <anvil-component type="RepeatingPanel" name="trades_panel" prop:item_template="Ticker_Desk.Items.TradeLine" prop:role='["tl-list"]'></anvil-component>
+          <anvil-component type="Label" name="trades_note" prop:role='["td-hint"]'></anvil-component>
+        </section>
+        <section aria-labelledby="ho-years" anvil:name="years_box">
+          <h2 class="td-h2" id="ho-years">Dividends by year</h2>
+          <anvil-component type="RepeatingPanel" name="years_panel" prop:item_template="Ticker_Desk.Items.StatRow" prop:role='["kv-list"]'></anvil-component>
+          <p class="td-hint">Counted on each ex-date, before tax.</p>
+        </section>
+      </div>
+
+      <details class="ho-how">
+        <summary>How this is counted</summary>
+        <ul>
+          <li><b>Splits.</b> A trade from before a split keeps the numbers you typed. The page turns 5 shares into 50 after a 10-for-1.</li>
+          <li><b>Dividends.</b> Every dividend with an ex-date after your purchase, for the shares you held the day before, before tax. They are not reinvested here: add a buy if you did that.</li>
+          <li><b>Currency.</b> What you paid is turned into your currency at that day's rate, once. Today's worth uses today's rate. The difference between the two rates is the line "Exchange rates".</li>
+          <li><b>Selling.</b> The oldest shares go first.</li>
+          <li><b>Per year.</b> A yearly rate that takes the date of every payment into account. Shown once the first trade is a year old.</li>
+          <li><b>The S&amp;P 500 line.</b> The same amounts, on the same days, in the fund SPY with dividends reinvested. It is a yardstick, not a suggestion.</li>
+          <li><b>Prices.</b> From Yahoo Finance, delayed, at the time shown beside each symbol. This page is for information; your broker's statement and your tax papers are what counts.</li>
+        </ul>
+      </details>
+    </div>
+  </anvil-block>
+</anvil-form>

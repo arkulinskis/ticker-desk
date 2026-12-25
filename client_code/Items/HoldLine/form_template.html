@@ -1,0 +1,11 @@
+<a class="hl" href="#chart">
+  <span class="hl-id"><span class="qr-top"><anvil-component type="Label" name="symbol" prop:role='["qr-sym"]' bind:text="self.item['symbol']"></anvil-component><anvil-component type="Label" name="age" prop:role='["qr-age"]'></anvil-component></span><anvil-component type="Label" name="name" prop:role='["qr-name"]' bind:text="self.item['name']"></anvil-component></span>
+  <span class="hl-c" data-h="Shares"><anvil-component type="Label" name="shares" prop:role='["qr-num"]' bind:text="self.item['shares_s']"></anvil-component></span>
+  <span class="hl-c" data-h="Paid on average"><anvil-component type="Label" name="avg" prop:role='["qr-num"]' bind:text="self.item['avg_s']"></anvil-component></span>
+  <span class="hl-c" data-h="Last price"><anvil-component type="Label" name="last" prop:role='["qr-num"]'></anvil-component></span>
+  <span class="hl-c hl-main" data-h="Value now"><anvil-component type="Label" name="value" prop:role='["qr-num", "qr-last"]' bind:text="self.item['value_s']"></anvil-component></span>
+  <span class="hl-c" data-h="From price"><anvil-component type="Label" name="price" prop:role='["qr-num"]' bind:text="self.item['price_s']"></anvil-component></span>
+  <span class="hl-c" data-h="Dividends"><anvil-component type="Label" name="div" prop:role='["qr-num"]' bind:text="self.item['div_s']"></anvil-component></span>
+  <span class="hl-c" data-h="From currency"><anvil-component type="Label" name="fx" prop:role='["qr-num"]' bind:text="self.item['fx_s']"></anvil-component></span>
+  <span class="hl-c hl-main" data-h="In total"><anvil-component type="Label" name="total" prop:role='["qr-num", "qr-last"]' bind:text="self.item['total_s']"></anvil-component><anvil-component type="Label" name="pct" prop:role='["qr-num", "hl-pct"]' bind:text="self.item['total_pct_s']"></anvil-component></span>
+</a>

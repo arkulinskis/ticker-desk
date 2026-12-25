@@ -5,7 +5,7 @@ from anvil.js import window
 from ._anvil_designer import MarketsTemplate
 from ... import state
 
-SECTIONS = {"movers": "mk-movers", "sectors": "mk-sectors", "news": "mk-news", "watch": "mk-watch",
+SECTIONS = {"map": "mk-map", "movers": "mk-movers", "sectors": "mk-sectors", "news": "mk-news", "watch": "mk-watch",
             "fx": "mk-fx", "cmdty": "mk-cmdty", "crypto": "mk-crypto", "rates": "mk-rates", "asia": "mk-asia", "europe": "mk-europe"}
 
 
@@ -46,10 +46,12 @@ class Markets(MarketsTemplate):
         self.session.text = st["label"]
         self.session.role = ["td-chip", "td-open"] if st["open"] else ["td-chip"]
         when = state.ago(d["fetched"]) if d.get("fetched") else ""
-        self.status.text = "Quotes %s · New York %s · refreshes every minute" % (when or "just now", st["ny_time"])
+        self.status.text = "%s · asked Yahoo %s · refreshes every minute" % (d.get("ages") or "Price times unknown", when or "just now")
+        self.relief.json = d.get("relief") or ""
         notes = []
         if d.get("stale"):
-            notes.append("The feed is slow to answer: some prices are older copies.")
+            notes.append("Yahoo is limiting requests right now: these are the last copies the desk has. It asks again in about %d seconds."
+                         % d["paused"] if d.get("paused") else "The feed is slow to answer: some prices are older copies. Each row shows its own time.")
         if d.get("partial"):
             notes.append("Some quotes are missing right now.")
         self.note.text = " ".join(notes)

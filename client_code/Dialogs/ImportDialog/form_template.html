@@ -1,0 +1,14 @@
+<div class="ui name-prompt imp">
+  <anvil-component type="Label" name="title_label" prop:role='["dlg-h"]' prop:text="Import trades"></anvil-component>
+  <p class="td-sub">A CSV whose first line names the columns: <code>date, side, symbol, shares, price, fee</code>. The portfolio export of Yahoo Finance works as it is. Dates as 2024-01-31. An empty price means that day's close.</p>
+  <anvil-component type="FileLoader" name="file_loader" prop:text="Choose a CSV file" prop:file_types=".csv,text/csv,text/plain" prop:role='["imp-file"]'></anvil-component>
+  <div class="td-field"><span class="td-label" aria-hidden="true">Or paste it here</span>
+    <anvil-component type="TextArea" name="text_box" prop:placeholder="date,side,symbol,shares,price,fee" prop:role='["nt-box", "imp-text"]'></anvil-component></div>
+  <anvil-component type="Label" name="message" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+  <anvil-component type="Label" name="found" prop:role='["msg-note"]' prop:visible="false"></anvil-component>
+  <div class="ui-row dlg-actions">
+    <anvil-component type="Button" name="cancel_button" prop:text="Cancel" prop:role='["btn", "btn-ghost"]'></anvil-component>
+    <anvil-component type="Button" name="read_button" prop:text="Read the trades" prop:role='["btn", "btn-primary"]'></anvil-component>
+    <anvil-component type="Button" name="save_button" prop:text="Add them" prop:role='["btn", "btn-primary"]' prop:visible="false"></anvil-component>
+  </div>
+</div>

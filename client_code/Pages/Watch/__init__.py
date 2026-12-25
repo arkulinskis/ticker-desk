@@ -1,11 +1,15 @@
 from anvil import *
+import anvil.js
+from anvil.js import window
 
 from ._anvil_designer import WatchTemplate
 from ... import state
+from ...Dialogs.LevelDialog import LevelDialog
 
 
 class Watch(WatchTemplate):
-    """#watch (W): the member's watchlist with live quotes. Add several symbols at once; Remove on each row."""
+    """#watch (W): the member's watchlist as a 3D relief and a list with live quotes, price levels and notes. Levels are
+    checked by the server every time the list loads; while the page is open it reloads every two minutes."""
 
     def __init__(self, args=(), **properties):
         super().__init__(**properties)
@@ -14,22 +18,46 @@ class Watch(WatchTemplate):
         state.set_control_attr(self.add_box, "autocapitalize", "characters")
         self.starters = []
         self.rows_panel.add_event_handler("x-remove", self._remove)
-        self._load()
+        self.rows_panel.add_event_handler("x-level", self._level)
+        self.relief_box.visible = self.empty.visible = False
+        self._tick = anvil.js.report_exceptions(self._refresh_quietly)
+        self._apply(state.call("get_watchlist"))
+        self._timer = window.setInterval(self._tick, 120000)
+
+    def leave(self):
+        if self._timer is not None:
+            window.clearInterval(self._timer)
+            self._timer = None
+
+    def _refresh_quietly(self, *args):
+        if window.document.hidden or window.document.querySelector(".anvil-modal.in") or not anvil.js.get_dom_node(self).isConnected:
+            return
+        d = state.call_quiet("get_watchlist")
+        if d and d.get("ok"):
+            self._apply(d)
 
     def _load(self):
-        d = state.call("get_watchlist")
+        self._apply(state.call("get_watchlist"))
+
+    def _apply(self, d):
         if not d:
             self.status.text = "Your watchlist couldn't load."
             return
         rows = d.get("rows") or []
-        for r in rows:
-            r["removable"] = True
         self.starters = d.get("starters") or []
         self.rows_panel.items = rows
         self.empty.visible = not rows
+        self.relief_box.visible = len(rows) > 1 and bool(d.get("relief"))
+        if self.relief_box.visible:
+            self.relief.json = d["relief"]
+        hits = ["%s %s" % (r["symbol"], r["level"]["text"][0].lower() + r["level"]["text"][1:]) for r in rows
+                if r.get("level") and r["level"]["hit"]]
+        self.hits.text = "Price level reached: " + "; ".join(hits) + "."
+        self.hits.visible = bool(hits)
         n = len(d.get("symbols") or [])
         when = state.ago(d["fetched"]) if d.get("fetched") else ""
-        self.status.text = state.plural(n, "symbol") + ((" · quotes " + when) if when else "") + (
+        self.status.text = state.plural(n, "symbol") + ((" · " + d["ages"]) if d.get("ages") else "") + (
+            (" · asked Yahoo " + when) if when else "") + (
             " · some quotes are older copies" if d.get("stale") else "")
 
     def _add(self, symbols):
@@ -38,6 +66,11 @@ class Watch(WatchTemplate):
             added = r.get("added") or []
             state.toast(("Added " + ", ".join(added)) if added else "Already on your watchlist", "ok")
             self.add_box.text = ""
+            self._load()
+
+    def _level(self, item, **event_args):
+        if alert(LevelDialog(item=item), buttons=[], role="app-dialog"):
+            state.toast("Price level saved", "ok")
             self._load()
 
     def _remove(self, symbol, **event_args):

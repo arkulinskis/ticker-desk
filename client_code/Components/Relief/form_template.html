@@ -1,0 +1,23 @@
+---
+custom_component: true
+properties:
+  - name: json
+    type: string
+    default_value: ""
+    description: The tiles as JSON text from the server (Markets.relief)
+  - name: label
+    type: string
+    default_value: ""
+    description: What the map shows, for screen readers
+  - name: autoplay
+    type: boolean
+    default_value: false
+    description: Replay the day once when it first shows (never with reduced motion)
+toolbox_item:
+  title: Market relief
+  group: Ticker Desk
+help_text: |
+  The 3D treemap drawn by theme/assets/td-relief.js: tile size = money, height above or below the ground = today's change.
+  Always show the same numbers as text beside it.
+---
+<div class="rl-host"><div class="rl" anvil:name="box"></div></div>

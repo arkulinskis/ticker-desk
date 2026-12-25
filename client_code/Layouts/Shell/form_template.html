@@ -11,7 +11,7 @@ layout_metadata:
       </a>
       <div class="td-cmd" role="search">
         <span class="td-prompt" aria-hidden="true">&gt;</span>
-        <anvil-component type="TextBox" name="cmd_box" prop:placeholder="Type a ticker or command: NVDA, WEI, HELP" prop:role='["td-cmd-input"]'></anvil-component>
+        <anvil-component type="TextBox" name="cmd_box" prop:placeholder="Type a ticker or a command" prop:role='["td-cmd-input"]'></anvil-component>
         <anvil-component type="Button" name="go_button" prop:text="GO" prop:role='["btn", "td-go"]' prop:tooltip="Run the command (Enter)"></anvil-component>
         <div class="td-suggest" anvil:name="suggest_box">
           <anvil-component type="RepeatingPanel" name="suggest_panel" prop:item_template="Ticker_Desk.Items.Suggestion" prop:role='["td-suggest-list"]'></anvil-component>
@@ -33,6 +33,7 @@ layout_metadata:
               <anvil-component type="Label" name="menu_email" prop:role='["menu-email"]'></anvil-component>
             </div>
             <a href="#watch"><i class="ic ic-star"></i>Watchlist</a>
+            <a href="#holdings"><i class="ic ic-layers"></i>Holdings</a>
             <a href="#profile"><i class="ic ic-user"></i>Your profile</a>
             <a href="#admin" anvil:name="admin_link"><i class="ic ic-shield"></i>Admin</a>
             <div class="ui-menu-block"><span class="small muted">Appearance</span>
@@ -55,6 +56,7 @@ layout_metadata:
         <a class="td-key" anvil:name="key_gp" href="#chart" title="Chart">GP</a>
         <a class="td-key" anvil:name="key_n" href="#news" title="Headlines">N</a>
         <a class="td-key" anvil:name="key_bt" href="#backtest" title="Backtest">BT</a>
+        <a class="td-key" href="#holdings" title="Holdings: what they really made">HOLD</a>
         <a class="td-key" href="#risk" title="Portfolio risk">PORT</a>
         <a class="td-key" href="#watch" title="Watchlist">W</a>
         <a class="td-key td-key-help" href="#help" title="Every command">HELP</a>

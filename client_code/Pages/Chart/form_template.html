@@ -57,15 +57,29 @@
             <button type="button" class="td-toggle" data-study="rsi" anvil:name="s_rsi" anvil:on-dom:click="self.study_click">RSI</button>
             <button type="button" class="td-toggle" data-study="vol" anvil:name="s_vol" anvil:on-dom:click="self.study_click">Volume</button>
             <div class="ch-compare">
-              <anvil-component type="TextBox" name="compare_box" prop:placeholder="Compare with..." prop:role='["ch-compare-box"]'></anvil-component>
+              <anvil-component type="TextBox" name="compare_box" prop:placeholder="Add symbols to compare" prop:role='["ch-compare-box"]'></anvil-component>
               <anvil-component type="Button" name="compare_button" prop:text="Compare" prop:role='["btn", "btn-sm"]'></anvil-component>
               <anvil-component type="Button" name="clear_compare" prop:text="Clear" prop:role='["btn", "btn-sm", "btn-ghost", "ic-x"]' prop:visible="false"></anvil-component>
             </div>
           </div>
-          <anvil-component type="Ticker_Desk.Components.Chart" name="chart" prop:kind="price"></anvil-component>
+          <div anvil:name="price_view"><anvil-component type="Ticker_Desk.Components.Chart" name="chart" prop:kind="price"></anvil-component></div>
+          <div anvil:name="multi_view"><anvil-component type="Ticker_Desk.Components.Chart" name="multi" prop:kind="multi"></anvil-component></div>
           <anvil-component type="Label" name="period" prop:role='["td-hint", "ch-period"]'></anvil-component>
+          <div class="cl-table" anvil:name="compare_table">
+            <div class="cl cl-head" aria-hidden="true"><span>Best first</span><span>Change</span><span>With dividends</span><span>Largest drop</span><span></span></div>
+            <anvil-component type="RepeatingPanel" name="compare_panel" prop:item_template="Ticker_Desk.Items.CompareLine" prop:role='["cl-list"]'></anvil-component>
+          </div>
         </div>
         <aside class="ch-side">
+          <section class="td-panel" id="ch-notes">
+            <div class="td-panel-head"><h2>Your notes</h2><span class="td-fn">NOTE</span></div>
+            <div anvil:name="note_form">
+              <anvil-component type="TextArea" name="note_box" prop:placeholder="Why are you watching or holding this?" prop:role='["nt-box"]'></anvil-component>
+              <anvil-component type="Button" name="note_button" prop:text="Save with today's price" prop:role='["btn", "btn-sm"]'></anvil-component>
+            </div>
+            <anvil-component type="RepeatingPanel" name="notes_panel" prop:item_template="Ticker_Desk.Items.NoteLine" prop:role='["nt-list"]'></anvil-component>
+            <p class="td-hint" anvil:name="notes_guest"><a href="#auth/signup">Create a free account</a> to keep dated notes on a ticker. Each one remembers the price of its day and gets a flag on the chart.</p>
+          </section>
           <section class="td-panel">
             <div class="td-panel-head"><h2>Key numbers</h2><span class="td-fn">DES</span></div>
             <anvil-component type="RepeatingPanel" name="stats_panel" prop:item_template="Ticker_Desk.Items.StatRow" prop:role='["kv-list"]'></anvil-component>
