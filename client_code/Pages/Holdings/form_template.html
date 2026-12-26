@@ -78,7 +78,7 @@
           <anvil-component type="Button" name="add_button" prop:text="Add trade" prop:role='["btn", "btn-primary", "ic-plus"]'></anvil-component>
         </section>
         <section aria-labelledby="ho-trades">
-          <h2 class="td-h2" id="ho-trades">Your trades</h2>
+          <h2 class="td-h2" id="ho-trades" anvil:name="trades_title">Your trades</h2>
           <anvil-component type="RepeatingPanel" name="trades_panel" prop:item_template="Ticker_Desk.Items.TradeLine" prop:role='["tl-list"]'></anvil-component>
           <anvil-component type="Label" name="trades_note" prop:role='["td-hint"]'></anvil-component>
         </section>

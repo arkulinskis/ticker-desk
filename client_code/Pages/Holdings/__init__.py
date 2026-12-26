@@ -59,6 +59,7 @@ class Holdings(HoldingsTemplate):
         if self.example:
             d = anvil.server.call("ledger_example", base)
         self.example_note.visible = self.example
+        state.set_text(self.trades_title, "Example trades" if self.example else "Your trades")
         self.guest_note.visible = not self.member and not self.example
         self.move_note.visible = self.member and bool(kept)
         self.move_text.text = "%s from before you signed in %s still in this browser." % (state.plural(len(kept), "trade"), "is" if len(kept) == 1 else "are")
