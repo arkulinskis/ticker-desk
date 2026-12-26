@@ -134,9 +134,11 @@ def _stripe(path, fields=None, method="POST"):
     import anvil.http
     body = urllib.parse.urlencode([(k, v) for k, v in (fields or []) if v not in ("", None)])
     url = API + path + ("?" + body if method == "GET" and body else "")
-    return anvil.http.request(url, method=method, data=None if method == "GET" else body, json=True,
-                              headers={"Authorization": "Bearer " + stripe_key(),
-                                       "Content-Type": "application/x-www-form-urlencoded"})
+    # not json=True: Anvil would send the form as one JSON string, and Stripe only reads forms
+    r = anvil.http.request(url, method=method, data=None if method == "GET" else body,
+                           headers={"Authorization": "Bearer " + stripe_key(),
+                                    "Content-Type": "application/x-www-form-urlencoded"})
+    return json.loads(getattr(r, "get_bytes")().decode("utf-8")) if hasattr(r, "get_bytes") else r
 
 
 def user_ref(user):
