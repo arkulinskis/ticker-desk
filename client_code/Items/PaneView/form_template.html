@@ -1,0 +1,8 @@
+<section class="cb-pane">
+  <div class="td-panel-head"><h2><a class="cb-pane-title" anvil:name="title" href="#markets">Screen</a></h2><span class="cb-pane-tools"><anvil-component type="Button" name="first_button" prop:text="First" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component><anvil-component type="Button" name="remove_button" prop:text="Remove" prop:role='["btn", "btn-icon", "btn-ghost", "ic-x"]'></anvil-component></span></div>
+  <anvil-component type="Label" name="error" prop:role='["msg-note"]'></anvil-component>
+  <div anvil:name="chart_box"><anvil-component type="Ticker_Desk.Components.Chart" name="chart" prop:kind="price"></anvil-component></div>
+  <anvil-component type="RepeatingPanel" name="rows_panel" prop:item_template="Ticker_Desk.Items.QuoteRow" prop:role='["qr-list"]'></anvil-component>
+  <anvil-component type="RepeatingPanel" name="news_panel" prop:item_template="Ticker_Desk.Items.NewsRow" prop:role='["nw-list", "nw-compact"]'></anvil-component>
+  <anvil-component type="Label" name="src" prop:role='["td-hint"]'></anvil-component>
+</section>

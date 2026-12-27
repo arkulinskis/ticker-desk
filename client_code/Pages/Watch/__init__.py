@@ -24,6 +24,11 @@ class Watch(WatchTemplate):
         self._apply(state.call("get_watchlist"))
         self._timer = window.setInterval(self._tick, 120000)
 
+    def panes(self):
+        """This list as a layout pane (SAVE name): the symbols only, never notes or price levels."""
+        syms = [r["symbol"] for r in self.rows_panel.items or []][:20]
+        return [{"k": "list", "s": ",".join(syms)}] if syms else []
+
     def leave(self):
         if self._timer is not None:
             window.clearInterval(self._timer)

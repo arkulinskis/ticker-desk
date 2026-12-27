@@ -22,6 +22,7 @@
           <anvil-component type="Button" name="watch_button" prop:text="Watch" prop:role='["btn", "btn-sm", "ic-star"]'></anvil-component>
           <a class="ui-btn sm" anvil:name="news_link" href="#news"><i class="ic ic-news"></i>News</a>
           <a class="ui-btn sm" anvil:name="bt_link" href="#backtest"><i class="ic ic-flask"></i>Backtest</a>
+          <anvil-component type="Button" name="snap_button" prop:text="Picture" prop:role='["btn", "btn-sm", "ic-camera"]' prop:tooltip="Make a picture of this chart for a slide"></anvil-component>
         </div>
       </div>
 
@@ -84,6 +85,12 @@
             </div>
             <anvil-component type="RepeatingPanel" name="notes_panel" prop:item_template="Ticker_Desk.Items.NoteLine" prop:role='["nt-list"]'></anvil-component>
             <p class="td-hint" anvil:name="notes_guest"><a href="#auth/signup">Create a free account</a> to keep dated notes on a ticker. Each one remembers the price of its day and gets a flag on the chart.</p>
+          </section>
+          <section class="td-panel" id="ch-filings">
+            <div class="td-panel-head"><h2>Official filings</h2><span class="td-fn">FIL</span></div>
+            <p class="td-hint" anvil:name="filing_where"><a anvil:name="filing_link" href="https://www.sec.gov/edgar/search/" target="_blank" rel="noopener">Open the official register</a> <span anvil:name="filing_site"></span></p>
+            <anvil-component type="RepeatingPanel" name="quotes_panel" prop:item_template="Ticker_Desk.Items.QuoteLine" prop:role='["cb-list"]'></anvil-component>
+            <anvil-component type="Button" name="pin_button" prop:text="Pin a quote" prop:role='["btn", "btn-sm", "ic-pin"]'></anvil-component>
           </section>
           <section class="td-panel">
             <div class="td-panel-head"><h2>Key numbers</h2><span class="td-fn">DES</span></div>

@@ -1,0 +1,112 @@
+<anvil-form layout="Ticker_Desk.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap td-wrap page-club">
+      <div anvil:name="lobby">
+        <div class="td-head"><div><h1 class="td-h1">Club rooms</h1><p class="td-sub">A private room for an investment club. It remembers who pitched what, why, at which price, and what happened since. Also after graduation.</p></div><span class="td-fn">CLUB</span></div>
+        <anvil-component type="Label" name="lobby_note" prop:role='["msg-note"]' prop:visible="false"></anvil-component>
+        <section class="td-panel" anvil:name="rooms_box"><h2 class="td-h2">Your rooms</h2><anvil-component type="RepeatingPanel" name="rooms_panel" prop:item_template="Ticker_Desk.Items.RoomLine" prop:role='["cb-list"]'></anvil-component></section>
+        <div class="cb-two" anvil:name="member_box">
+          <section class="td-panel" aria-labelledby="cb-join">
+            <h2 class="td-h2" id="cb-join">Join with a code</h2>
+            <div class="td-add"><anvil-component type="TextBox" name="code_box" prop:placeholder="XXXXX-XXXXX" prop:role='["td-sym-box"]'></anvil-component><anvil-component type="Button" name="check_button" prop:text="Find the room" prop:role='["btn"]'></anvil-component></div>
+            <div anvil:name="join_step">
+              <anvil-component type="Label" name="join_text" prop:role='["cb-k"]'></anvil-component>
+              <div class="td-field"><span class="td-label" aria-hidden="true">Your name in the room</span><anvil-component type="TextBox" name="join_name" prop:placeholder="" prop:role='[]'></anvil-component></div>
+              <anvil-component type="Button" name="join_button" prop:text="Join" prop:role='["btn", "btn-primary"]'></anvil-component>
+            </div>
+            <p class="td-hint">A lead of the room gives you the code or a link.</p>
+          </section>
+          <section class="td-panel" aria-labelledby="cb-open">
+            <h2 class="td-h2" id="cb-open">Open a new room</h2>
+            <div class="td-field"><span class="td-label" aria-hidden="true">Name of the room</span><anvil-component type="TextBox" name="room_name" prop:placeholder="Northside Investment Club" prop:role='[]'></anvil-component></div>
+            <div class="td-field"><span class="td-label" aria-hidden="true">Your name in the room</span><anvil-component type="TextBox" name="my_name" prop:placeholder="" prop:role='[]'></anvil-component></div>
+            <p class="td-hint">The people in the room see this name, never your email.</p>
+            <anvil-component type="Button" name="open_button" prop:text="Open the room" prop:role='["btn", "btn-primary"]'></anvil-component>
+          </section>
+        </div>
+        <div class="ho-note" anvil:name="guest_box"><anvil-component type="Label" name="guest_text" prop:role='[]' prop:text="A room needs a free account, so only its people can read it."></anvil-component><span class="ui-row"><a class="ui-btn sm" href="#auth">Sign in</a><a class="ui-btn sm primary" href="#auth/signup">Create a free account</a></span></div>
+        <section class="td-panel" anvil:name="example_box">
+          <h2 class="td-h2">Example of a pitch log</h2>
+          <anvil-component type="Label" name="example_note" prop:role='["td-hint"]' prop:text="Fetching today's prices..."></anvil-component>
+          <anvil-component type="RepeatingPanel" name="example_panel" prop:item_template="Ticker_Desk.Items.PitchLine" prop:role='["cb-list"]'></anvil-component>
+        </section>
+      </div>
+
+      <div anvil:name="room">
+        <div class="td-head">
+          <div><h1 class="td-h1" anvil:name="title">Club room</h1><anvil-component type="Label" name="sub" prop:role='["td-sub"]'></anvil-component></div>
+          <div class="ui-row"><anvil-component type="Button" name="invite_button" prop:text="Invite" prop:role='["btn", "btn-sm", "ic-link"]'></anvil-component><anvil-component type="Button" name="export_button" prop:text="Export" prop:role='["btn", "btn-sm", "ic-download"]'></anvil-component></div>
+        </div>
+        <div class="ho-note" anvil:name="claim_box"><p>No lead has opened this room for four months. You can take over, so the room carries on.</p><anvil-component type="Button" name="claim_button" prop:text="Become lead" prop:role='["btn", "btn-sm", "btn-primary"]'></anvil-component></div>
+        <div class="ho-note" anvil:name="invite_box">
+          <p>Anybody with this code can join as a member: <anvil-component type="Label" name="code_text" prop:role='["cb-code"]'></anvil-component></p>
+          <span class="ui-row"><anvil-component type="Button" name="copy_link" prop:text="Copy link" prop:role='["btn", "btn-sm", "btn-primary"]'></anvil-component><anvil-component type="Button" name="copy_code" prop:text="Copy code" prop:role='["btn", "btn-sm"]'></anvil-component><anvil-component type="Button" name="new_code" prop:text="New code" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component></span>
+        </div>
+        <div class="cb-room-grid">
+          <div class="cb-main">
+            <div class="ui-seg cb-tabs" role="group" aria-label="Parts of the room">
+              <button type="button" data-tab="pitches" anvil:name="t_pitches" anvil:on-dom:click="self.tab_click">Pitches</button>
+              <button type="button" data-tab="notes" anvil:name="t_notes" anvil:on-dom:click="self.tab_click">Notes</button>
+              <button type="button" data-tab="dates" anvil:name="t_dates" anvil:on-dom:click="self.tab_click">Results dates</button>
+              <button type="button" data-tab="filings" anvil:name="t_filings" anvil:on-dom:click="self.tab_click">Filings</button>
+              <button type="button" data-tab="people" anvil:name="t_people" anvil:on-dom:click="self.tab_click">People</button>
+            </div>
+            <section anvil:name="pitches_box" aria-label="Pitches">
+              <details class="cb-form" anvil:name="pitch_form">
+                <summary>Log a pitch</summary>
+                <div class="cb-form-in">
+                  <div class="ui-seg" role="group" aria-label="What is pitched">
+                    <button type="button" class="on" data-side="buy" anvil:name="side_buy" anvil:on-dom:click="self.side_click">Buy it</button>
+                    <button type="button" data-side="avoid" anvil:name="side_avoid" anvil:on-dom:click="self.side_click">Avoid it</button>
+                  </div>
+                  <div class="lv-two">
+                    <div class="td-field"><span class="td-label" aria-hidden="true">Symbol</span><anvil-component type="TextBox" name="p_symbol" prop:placeholder="NVDA" prop:role='["td-sym-box"]'></anvil-component></div>
+                    <label class="td-field"><span class="td-label">Day, if it was earlier</span><input type="date" anvil:name="p_day"></label>
+                  </div>
+                  <div class="td-field"><span class="td-label" aria-hidden="true">The reason, in a sentence or two</span><anvil-component type="TextArea" name="p_reason" prop:placeholder="" prop:role='["nt-box"]'></anvil-component></div>
+                  <p class="td-hint">The price of the moment is written down with it. For an earlier day it is that day's close, and the log says it was added later.</p>
+                  <anvil-component type="Button" name="p_button" prop:text="Log the pitch" prop:role='["btn", "btn-primary"]'></anvil-component>
+                </div>
+              </details>
+              <anvil-component type="Label" name="score" prop:role='["cb-score"]'></anvil-component>
+              <p class="td-hint" anvil:name="pitch_empty">No pitches yet. The first one can be an old one: type its day and the desk finds that day's price.</p>
+              <anvil-component type="RepeatingPanel" name="pitch_panel" prop:item_template="Ticker_Desk.Items.PitchLine" prop:role='["cb-list"]'></anvil-component>
+            </section>
+            <section anvil:name="notes_box" aria-label="Notes">
+              <div class="cb-form cb-form-in" anvil:name="note_form">
+                <div class="cb-note-form"><div class="td-field"><span class="td-label" aria-hidden="true">Symbol</span><anvil-component type="TextBox" name="n_symbol" prop:placeholder="NVDA" prop:role='["td-sym-box"]'></anvil-component></div><div class="td-field"><span class="td-label" aria-hidden="true">Note</span><anvil-component type="TextArea" name="n_text" prop:placeholder="" prop:role='["nt-box"]'></anvil-component></div></div>
+                <anvil-component type="Button" name="n_button" prop:text="Save the note" prop:role='["btn", "btn-primary", "btn-sm"]'></anvil-component>
+              </div>
+              <p class="td-hint" anvil:name="note_empty">No notes yet. A note keeps the price of its moment.</p>
+              <anvil-component type="RepeatingPanel" name="note_panel" prop:item_template="Ticker_Desk.Items.RoomNote" prop:role='["cb-list"]'></anvil-component>
+            </section>
+            <section anvil:name="dates_box" aria-label="Results dates">
+              <anvil-component type="Button" name="date_button" prop:text="Add a results date" prop:role='["btn", "btn-sm", "ic-plus"]'></anvil-component>
+              <p class="td-hint">Members type these dates; the desk doesn't guess any. Somebody else in the room can confirm one after checking it.</p>
+              <p class="td-hint" anvil:name="date_empty">No dates yet.</p>
+              <anvil-component type="RepeatingPanel" name="date_panel" prop:item_template="Ticker_Desk.Items.DateLine" prop:role='["cb-list"]'></anvil-component>
+            </section>
+            <section anvil:name="filings_box" aria-label="Quotes from filings">
+              <anvil-component type="Button" name="pin_button" prop:text="Pin a quote" prop:role='["btn", "btn-sm", "ic-pin"]'></anvil-component>
+              <p class="td-hint" anvil:name="filing_empty">No quotes yet. Pin the sentence from an official filing that a pitch stands on, with its page.</p>
+              <anvil-component type="RepeatingPanel" name="filing_panel" prop:item_template="Ticker_Desk.Items.QuoteLine" prop:role='["cb-list"]'></anvil-component>
+            </section>
+            <section anvil:name="people_box" aria-label="People">
+              <anvil-component type="RepeatingPanel" name="people_panel" prop:item_template="Ticker_Desk.Items.PersonLine" prop:role='["cb-list"]'></anvil-component>
+              <div class="ui-row cb-gap"><anvil-component type="Button" name="leave_button" prop:text="Leave the room" prop:role='["btn", "btn-sm"]'></anvil-component><anvil-component type="Button" name="delete_button" prop:text="Delete the room" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component></div>
+              <h2 class="td-h2 cb-gap">What happened to the room</h2>
+              <anvil-component type="RepeatingPanel" name="events_panel" prop:item_template="Ticker_Desk.Items.StatRow" prop:role='["kv-list", "cb-events"]'></anvil-component>
+            </section>
+            <anvil-component type="Label" name="index_note" prop:role='["td-hint", "cb-gap"]'></anvil-component>
+          </div>
+          <aside class="cb-aside">
+            <h2 class="td-h2">Shared watchlist</h2>
+            <div class="td-add" anvil:name="watch_form"><anvil-component type="TextBox" name="watch_box" prop:placeholder="AAPL MSFT" prop:role='["td-sym-box"]'></anvil-component><anvil-component type="Button" name="watch_button" prop:text="Add" prop:role='["btn", "btn-sm"]'></anvil-component></div>
+            <p class="td-hint" anvil:name="watch_empty">Nothing on it yet.</p>
+            <anvil-component type="RepeatingPanel" name="watch_panel" prop:item_template="Ticker_Desk.Items.QuoteRow" prop:role='["qr-list"]'></anvil-component>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

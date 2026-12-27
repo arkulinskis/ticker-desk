@@ -17,8 +17,10 @@ class WatchRow(WatchRowTemplate):
         self.age.role = ["qr-age", "qr-old"] if it.get("old") else ["qr-age"]
         state.set_attr(self.age, "title", "The time of this price")
         state.set_attr(self.link, "href", router.href("chart", sym))
-        state.set_attr(self.link, "aria-label", "%s, %s, %s, %s%s" % (sym, it["name"], it["last_s"], it["pct_s"],
-                                                                      ", price from " + age if age else ""))
+        src = it.get("src_long") or ""
+        state.set_attr(self.src, "title", src)
+        state.set_attr(self.link, "aria-label", "%s, %s, %s, %s%s%s" % (sym, it["name"], it["last_s"], it["pct_s"],
+                                                                        ", price from " + age if age else "", ". " + src if src else ""))
         self.pct.role = ["qr-num", "qr-pct", t]
         self.chg.role = ["qr-num", "qr-chg", t]
         self.spark.data = {"y": it.get("spark") or [], "tone": it.get("tone")}

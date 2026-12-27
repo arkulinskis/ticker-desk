@@ -11,7 +11,11 @@
     parse("PORT") / "W" / "N" / "HELP" / "BT" -> their pages
     parse("FIND tesla") or any words that aren't a command -> ("find", ["tesla"])
     parse("NVDA W")          -> ("watch-add", ["NVDA"])  (the Shell adds it to the watchlist)
-"""
+    parse("NVDA SNAP") / ("NVDA FIL") -> ("snap" / "filings", ["NVDA"])  the chart page with that part open
+    parse("CLUB") / "PAPER" / "EARN" / "LAY" / "DRILL" -> their pages
+    parse("SAVE MORNING")    -> ("save-layout", ["MORNING"]); after that parse("MORNING") -> ("layout", ["MORNING"])
+A saved layout's name wins over a ticker with the same letters ($BANK still opens the ticker); names that are commands or
+well-known tickers are refused when saving (name_problem)."""
 import re
 
 from . import state
@@ -20,13 +24,15 @@ SYMBOL = re.compile(r"^[A-Z0-9^][A-Z0-9^=.\-]{0,14}$")
 NOISE = {"US", "EQUITY", "EQ", "INDEX", "CURNCY", "COMDTY", "GO", "<GO>"}
 FUNCS = {"GP": "chart", "G": "chart", "CHART": "chart", "DES": "chart", "GIP": "chart", "N": "news", "CN": "news",
          "NEWS": "news", "BT": "backtest", "BACKTEST": "backtest", "W": "watch-add", "WATCH": "watch-add", "ADD": "watch-add",
-         "NOTE": "note", "NOTES": "note"}
+         "NOTE": "note", "NOTES": "note", "SNAP": "snap", "FIL": "filings", "CF": "filings", "EARN": "earnings", "ERN": "earnings"}
 SECTIONS = {"MAP": "map", "WEI": "", "WORLD": "", "MARKETS": "", "MKT": "", "MKTS": "", "TOP": "movers", "MOV": "movers", "MOVERS": "movers",
             "MOST": "movers", "FX": "fx", "FXC": "fx", "WCR": "fx", "CMDTY": "cmdty", "GLCO": "cmdty", "CRYPTO": "crypto",
             "XBT": "crypto", "RATES": "rates", "GOVT": "rates", "BTMM": "rates", "SECF": "sectors", "SECTORS": "sectors"}
 PAGES = {"HELP": "help", "H": "help", "?": "help", "N": "news", "NEWS": "news", "TOP N": "news", "W": "watch", "WATCH": "watch",
          "WL": "watch", "PORT": "risk", "RISK": "risk", "PRT": "risk", "BT": "backtest", "BACKTEST": "backtest", "FIND": "find",
-         "PROFILE": "profile", "HOLD": "holdings", "HOLDINGS": "holdings", "PNL": "holdings", "LEDGER": "holdings"}
+         "PROFILE": "profile", "HOLD": "holdings", "HOLDINGS": "holdings", "PNL": "holdings", "LEDGER": "holdings",
+         "CLUB": "club", "CLUBS": "club", "PAPER": "paper", "PRACTICE": "paper", "EARN": "earnings", "EARNINGS": "earnings", "ERN": "earnings",
+         "LAY": "layout", "LAYOUT": "layout", "LAYOUTS": "layout", "DRILL": "drill", "TRAIN": "drill"}
 COMPARE_MAX = 6
 
 # Commands and well-known symbols for the suggestions list: (code, what it does)
@@ -35,7 +41,8 @@ COMMANDS = [
     ("CMDTY", "Commodities"), ("RATES", "US Treasury yields"), ("CRYPTO", "Crypto"), ("SECF", "Sector heat map"),
     ("N", "Market headlines"), ("W", "Your watchlist"), ("PORT", "Portfolio risk"), ("BT", "Backtest a strategy"),
     ("HELP", "Every command"), ("MAP", "The market as a 3D relief"),
-    ("HOLD", "What your holdings really made"),
+    ("HOLD", "What your holdings really made"), ("CLUB", "Your investment club's room"), ("PAPER", "Practice trades with a reason"),
+    ("EARN", "Results dates and how prices reacted"), ("LAY", "Your saved layouts"), ("DRILL", "Learn ten commands in two minutes"),
 ]
 UNIVERSE = [
     ("AAPL", "Apple"), ("MSFT", "Microsoft"), ("NVDA", "NVIDIA"), ("AMZN", "Amazon"), ("GOOGL", "Alphabet"),
@@ -61,10 +68,35 @@ UNIVERSE = [
 _NAMES = {s: n for s, n in UNIVERSE}
 # What a ticker can do, offered as soon as one is typed
 ON_TICKER = [("", "Chart with studies and key numbers"), ("N", "Headlines about it"), ("VS SPY", "Compare with the S&P 500 (add more with VS)"),
-             ("BT", "Backtest a trading rule on it"), ("W", "Add it to your watchlist"), ("NOTE", "Write a dated note on it")]
-TRY = [("NVDA", "A ticker opens its chart"), ("MAP", "Today's market as a 3D relief"), ("HOLD", "What your holdings really made"),
+             ("BT", "Backtest a trading rule on it"), ("W", "Add it to your watchlist"), ("NOTE", "Write a dated note on it"),
+             ("FIL", "Official filings and pinned quotes"), ("SNAP", "Make a picture for a slide")]
+TRY = [("NVDA", "A ticker opens its chart"), ("DRILL", "Learn ten commands in two minutes"), ("MAP", "Today's market as a 3D relief"), ("HOLD", "What your holdings really made"),
        ("AAPL VS MSFT VS GOOGL", "Up to six on one scale"), ("WEI", "World markets"), ("PORT", "Portfolio risk"),
        ("FIND costco", "Search by name"), ("HELP", "Every command")]
+
+
+_layouts: list = []
+
+
+def set_layouts(names):
+    """The names of the member's saved layouts (the Shell loads them after sign-in)."""
+    _layouts[:] = [str(n) for n in names or []]
+
+
+def layouts():
+    return list(_layouts)
+
+
+def name_problem(name):
+    """Why a layout can't have this name, or "" when it can."""
+    if name in _layouts:
+        return ""
+    if not re.match(r"^[A-Z][A-Z0-9 ]{1,23}$", name):
+        return "A layout's name has 2 to 24 letters or digits and starts with a letter, like MORNING."
+    page, args = parse(name) or ("", [])
+    if name in FUNCS or name.split(" ")[0] in ("SAVE", "OPEN", "FIND", "SEARCH", "VS") or page not in ("chart", "find") or (page == "chart" and (len(args) > 1 or args[0] in _NAMES)):
+        return "%s already means something on the command line. Pick another name." % name
+    return ""
 
 
 def is_symbol(word):
@@ -83,6 +115,12 @@ def parse(text):
     up = raw.upper()
     if up.startswith(("FIND ", "SEARCH ", "? ")):
         return ("find", [raw.split(" ", 1)[1].strip()])
+    if up == "SAVE" or up.startswith("SAVE "):
+        return ("save-layout", [up[5:].strip()])
+    if up in _layouts:
+        return ("layout", [up])
+    if up.startswith("OPEN ") and (up[5:] in _layouts or up.split(" ")[1] not in FUNCS and up.split(" ")[1] not in NOISE and up.split(" ")[1] != "VS"):
+        return ("layout", [up[5:]])  # OPEN alone (and OPEN N, OPEN BT) is the ticker of Opendoor
     if up.startswith("$") and is_symbol(up[1:]):
         return ("chart", [up[1:]])
     words = [w for w in up.split(" ") if w not in NOISE]
@@ -119,18 +157,21 @@ def suggest(text, limit=7):
     if not q:
         return []
     head = q.split(" ")[0]
+    mine = [{"code": n, "label": "Your saved layout", "run": n} for n in _layouts if n.startswith(q)][:3]
     known = head if head in _NAMES or (" " in text.strip() and is_symbol(head) and head not in FUNCS and head not in
                                        ("FIND", "SEARCH", "COMP", "COMPARE", "HS", "TOP")) else ""
     if known:  # a ticker is there: show what can be done with it (and the tickers it is the beginning of)
         rest = q[len(known):].strip()
         other = [] if rest else [{"code": c, "label": n, "run": c} for c, n in COMMANDS if c != q and c.startswith(q)] + [
             {"code": s, "label": n, "run": s} for s, n in UNIVERSE if s != q and s.startswith(q)]
-        other = other[:3]
+        other = mine + other[:3]
         return [{"code": (known + " " + f).strip(), "label": label, "run": (known + " " + f).strip()}
-                for f, label in ON_TICKER if f.startswith(rest)][:5 if other else 6] + other
+                for f, label in ON_TICKER if f.startswith(rest)][:6 if other else 8] + other
+    if head == "SAVE":
+        return [{"code": "SAVE", "label": "Keep this screen as %s" % (q[5:].strip() or "a layout: add a name, like SAVE MORNING"), "run": text.strip()}]
     if head in ("FIND", "SEARCH") and " " in q:
         return [{"code": "FIND", "label": 'Search every market for "%s"' % text.strip().split(" ", 1)[1], "run": text.strip()}]
-    out = []
+    out = list(mine)
     if q in PAGES or q in SECTIONS or q in FUNCS:
         if len(q) < 5 and q.isalpha():
             limit -= 1

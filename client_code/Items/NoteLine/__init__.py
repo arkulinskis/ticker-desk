@@ -11,7 +11,7 @@ class NoteLine(NoteLineTemplate):
         super().__init__(**properties)
         it = self.item
         when = "%s %s" % (state.short_date(it["created"]), it["created"][:4])
-        self.when.text = when + (", at " + it["price_s"] if it.get("price_s") else ", no price at that moment")
+        self.when.text = when + (", at " + it["price_s"] + (" (%s)" % it["src_s"] if it.get("src_s") else "") if it.get("price_s") else ", no price at that moment")
         state.set_control_attr(self.remove_button, "aria-label", "Delete the note of %s" % when)
 
     @handle("remove_button", "click")

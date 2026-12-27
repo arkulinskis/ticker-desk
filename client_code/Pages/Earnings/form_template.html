@@ -1,0 +1,21 @@
+<anvil-form layout="Ticker_Desk.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap td-wrap page-earnings">
+      <div class="td-head">
+        <div><h1 class="td-h1">Results dates</h1><p class="td-sub">When the companies you follow report, and what the price did last time. You or your club type the dates: there is no free official list, and the desk doesn't guess.</p></div>
+        <div class="ui-row"><anvil-component type="Button" name="calendar_button" prop:text="Calendar file" prop:role='["btn", "btn-sm", "ic-calendar"]'></anvil-component><anvil-component type="Button" name="add_button" prop:text="Add a date" prop:role='["btn", "btn-sm", "btn-primary", "ic-plus"]'></anvil-component></div>
+      </div>
+      <section class="cb-lack" anvil:name="lacking_box">
+        <h2 class="td-h2">On your watchlist without a date ahead</h2>
+        <anvil-component type="RepeatingPanel" name="lacking_panel" prop:item_template="Ticker_Desk.Items.SymbolPick" prop:role='["cb-picks"]'></anvil-component>
+      </section>
+      <div class="cb-two">
+        <section class="td-panel"><h2 class="td-h2">Ahead</h2>
+          <p class="td-hint" anvil:name="ahead_empty">No dates ahead yet. Add one, and past ones too: the last results day shows how the price took it.</p>
+          <anvil-component type="RepeatingPanel" name="ahead_panel" prop:item_template="Ticker_Desk.Items.DateLine" prop:role='["cb-list"]'></anvil-component></section>
+        <section class="td-panel" anvil:name="done_box"><h2 class="td-h2">Past</h2><anvil-component type="RepeatingPanel" name="done_panel" prop:item_template="Ticker_Desk.Items.DateLine" prop:role='["cb-list"]'></anvil-component></section>
+      </div>
+      <p class="td-hint cb-gap">Reactions are from Yahoo's daily closes with dividends: from the last close before the results to the first close after them. When the time of day isn't known, the day itself and the next one are both in it. One reaction says little about the next. Not investment advice.</p>
+    </div>
+  </anvil-block>
+</anvil-form>

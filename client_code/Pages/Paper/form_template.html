@@ -1,0 +1,54 @@
+<anvil-form layout="Ticker_Desk.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap td-wrap page-paper">
+      <div class="td-head">
+        <div><h1 class="td-h1">Practice trades</h1><p class="td-sub">Practice money only: nothing here is bought or sold anywhere, and it stays apart from your Holdings. Every trade needs a reason. After 90 days the desk asks if it held.</p></div>
+        <div class="ui-row" anvil:name="tools"><anvil-component type="Button" name="calendar_button" prop:text="Calendar file" prop:role='["btn", "btn-sm", "ic-calendar"]'></anvil-component><anvil-component type="Button" name="export_button" prop:text="Export CSV" prop:role='["btn", "btn-sm", "ic-download"]'></anvil-component><anvil-component type="Button" name="reset_button" prop:text="Start again" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component></div>
+      </div>
+      <anvil-component type="Label" name="problem" prop:role='["msg-note"]' prop:visible="false"></anvil-component>
+      <anvil-component type="Label" name="warnings" prop:role='["msg-note", "ho-warn"]' prop:visible="false"></anvil-component>
+      <section class="cb-asking" anvil:name="asking_box">
+        <h2 class="td-h2">90 days later: did these reasons hold?</h2>
+        <anvil-component type="RepeatingPanel" name="asking_panel" prop:item_template="Ticker_Desk.Items.PaperLine" prop:role='["cb-list"]'></anvil-component>
+      </section>
+      <div class="cb-paper">
+        <section aria-labelledby="cb-new">
+          <h2 class="td-h2" id="cb-new">New practice trade</h2>
+          <p class="td-hint" anvil:name="start_note">You start with $100,000 that doesn't exist. Pick a ticker, look at its price, write why.</p>
+          <div class="td-add"><anvil-component type="TextBox" name="symbol_box" prop:placeholder="NVDA" prop:role='["td-sym-box"]'></anvil-component><anvil-component type="Button" name="look_button" prop:text="Look at the price" prop:role='["btn"]'></anvil-component></div>
+          <div anvil:name="step_two">
+            <anvil-component type="Label" name="price_text" prop:role='["cb-price"]'></anvil-component>
+            <anvil-component type="Label" name="price_src" prop:role='["td-hint"]'></anvil-component>
+            <div class="cb-trade-row">
+              <div class="ui-seg" role="group" aria-label="Buy or sell">
+                <button type="button" class="on" data-side="buy" anvil:name="side_buy" anvil:on-dom:click="self.side_click">Buy</button>
+                <button type="button" data-side="sell" anvil:name="side_sell" anvil:on-dom:click="self.side_click">Sell</button>
+              </div>
+              <div class="td-field"><span class="td-label" aria-hidden="true">Shares</span><anvil-component type="TextBox" name="shares_box" prop:placeholder="10" prop:role='["td-num-box"]'></anvil-component></div>
+            </div>
+            <div class="td-field"><span class="td-label" aria-hidden="true">Your reason</span><anvil-component type="TextArea" name="reason_box" prop:placeholder="What has to come true for this to work?" prop:role='["nt-box"]'></anvil-component></div>
+            <anvil-component type="Label" name="form_error" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+            <anvil-component type="Button" name="trade_button" prop:text="Buy with practice money" prop:role='["btn", "btn-primary"]'></anvil-component>
+          </div>
+        </section>
+        <section anvil:name="head_box" aria-label="Practice portfolio">
+          <span class="ho-k">Practice portfolio, worth now</span>
+          <anvil-component type="Label" name="worth" prop:role='["ho-value"]'></anvil-component>
+          <div class="ho-line"><anvil-component type="Label" name="total" prop:role='["ho-total"]'></anvil-component><span class="ho-k">since the start, dividends included</span></div>
+          <anvil-component type="Label" name="facts" prop:role='["td-sub"]'></anvil-component>
+          <div anvil:name="curve_box"><anvil-component type="Ticker_Desk.Components.Chart" name="curve" prop:kind="line"></anvil-component></div>
+        </section>
+      </div>
+      <section class="ho-sec" anvil:name="positions_box">
+        <h2 class="td-h2">What the practice portfolio holds</h2>
+        <div class="hl hl-head" aria-hidden="true"><span>Symbol</span><span>Shares</span><span>Paid, avg</span><span>Last price</span><span>Value now</span><span>From price</span><span>Dividends</span><span>From currency</span><span>In total</span></div>
+        <anvil-component type="RepeatingPanel" name="rows_panel" prop:item_template="Ticker_Desk.Items.HoldLine" prop:role='["hl-list"]'></anvil-component>
+      </section>
+      <section class="ho-sec" anvil:name="trades_box">
+        <h2 class="td-h2">Trades and their reasons</h2>
+        <anvil-component type="RepeatingPanel" name="trades_panel" prop:item_template="Ticker_Desk.Items.PaperLine" prop:role='["cb-list"]'></anvil-component>
+        <p class="td-hint">The index is the S&amp;P 500 through the fund SPY, dividends included. Fees, taxes and the gap between bid and ask are left out, so real results would be lower. The desk sends no reminders by email: it asks when you open it, and the calendar file reminds you elsewhere.</p>
+      </section>
+    </div>
+  </anvil-block>
+</anvil-form>

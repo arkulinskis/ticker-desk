@@ -31,9 +31,14 @@ class Landing(LandingTemplate):
         d = state.call_quiet("get_relief")
         if d:
             self.relief.json = d["relief"]
-            self.relief_note.text = "40 large US companies. %s, from Yahoo Finance." % d["ages"]
+            self.relief_note.text = "40 large US companies. %s. Source: Yahoo Finance; World markets shows the delay of every price." % d["ages"]
         else:
             self.relief_note.text = "Prices aren't available right now, so there is no map to show. The rest of the desk still opens."
+
+        c = state.call_quiet("club_example")
+        rows = (c or {}).get("pitches") or []
+        self.club_panel.items = rows[:2]
+        self.club_note.text = "Made-up pitches at the real prices of those days, against %s." % c["index"] if rows else "The example needs prices, and the feed has none right now."
 
     def _frame(self, node, video_id, title):
         """Swap a video's cover for YouTube's player (privacy-enhanced); nothing loads from YouTube before this click."""

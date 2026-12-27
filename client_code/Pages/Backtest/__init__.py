@@ -125,6 +125,8 @@ class Backtest(BacktestTemplate):
         self.equity_chart.set_all(d["curve_json"], {"from": [["s", "Rule", "brand"], ["b", "Buy and hold", "muted"]]}, "", label)
         self.dd_chart.set_all(d["curve_json"], {"from": [["dd", "Drawdown", "down"]], "mode": "dd", "height": 170}, "",
                               "%s drawdowns of the rule" % d["symbol"])
+        self.honest_panel.items = d.get("honest") or []
+        self.tries.text = _tries(d)
         self.table_panel.items = d["table"]
         trades = d["trades"]
         self.trades_panel.items = trades
@@ -168,6 +170,24 @@ class Backtest(BacktestTemplate):
         if state.call("delete_backtest", run["id"]) is not None:
             state.toast("Run deleted", "ok")
             self._load_runs()
+
+
+def _tries(d):
+    """How many different settings this browser has tried on this symbol, and what that alone does to the odds."""
+    all_ = state.load_json("bt-tries", {})
+    all_ = all_ if isinstance(all_, dict) else {}
+    seen = all_.get(d["symbol"])
+    seen = [str(x) for x in seen] if isinstance(seen, list) else []
+    key = "%s/%g/%g/%s" % (d["strategy"], d["a"], d["b"], d["years"])
+    if key not in seen:
+        seen = (seen + [key])[-400:]
+        all_[d["symbol"]] = seen
+        state.save_json("bt-tries", all_)
+    n = len(seen)
+    if n == 1:
+        return "This is the first test you ran on %s in this browser. Every further one makes a lucky winner more likely: with 14 useless rules the chance that at least one looks good at the usual 1 in 20 level is already about half." % d["symbol"]
+    return ("You have tried %d different rules or settings on %s in this browser. If none of them had any skill, the chance that at least one still looks good at the usual 1 in 20 level "
+            "would be about %d%% (counted as if the tests were unrelated)." % (n, d["symbol"], min(99, round((1 - 0.95 ** n) * 100))))
 
 
 def _number(text):

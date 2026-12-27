@@ -138,7 +138,7 @@ def delay(meta, sym=None):
         mins = BY_SUFFIX[s.rsplit(".", 1)[1]]
     where = str(meta.get("fullExchangeName") or meta.get("exchangeName") or "this market")
     if mins is None:
-        return {"delay": None, "src_s": "Yahoo, unknown", "src_long": "Source: Yahoo Finance. Delay unknown: Yahoo's table of exchanges doesn't state one for %s." % where}
+        return {"delay": None, "src_s": "Yahoo, delay unknown", "src_long": "Source: Yahoo Finance. Delay unknown: Yahoo's table of exchanges doesn't state one for %s." % where}
     if mins == 0:
         return {"delay": 0, "src_s": "Yahoo, real-time", "src_long": "Source: Yahoo Finance, which states real-time for %s. This desk keeps an answer for up to a minute." % where}
     return {"delay": mins, "src_s": "Yahoo, %d min" % mins, "src_long": "Source: Yahoo Finance, which states a delay of %d minutes for %s." % (mins, where)}

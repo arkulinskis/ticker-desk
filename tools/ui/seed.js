@@ -53,7 +53,61 @@
     type($('.anvil-role-nt-box'), 'Data centre orders are the whole story. Look again if growth drops under 30%.');
     $$('#ch-notes button').find((b) => /Save with/.test(b.textContent)).click();
     await until(() => $$('.nt').length === 1, 'note saved', 30000);
-    window.SEED = { home: '#markets', compare: '#chart/NVDA/1Y/AMD,INTC,SPY' };
+    // round 2: a club room with a pitch, a note, a date and a filing quote; two practice trades; a layout of three screens
+    const seen = (e) => e && e.offsetParent;
+    const btn = (label, root) => $$((root || '') + ' button').find((b) => seen(b) && b.textContent.trim() === label);
+    const field = (label, root) => $$((root || '') + ' input, ' + (root || '') + ' textarea').find((b) => seen(b) && b.getAttribute('aria-label') === label);
+    const open = async (h, what) => { window.UI_READY = false; location.hash = h; await until(() => window.UI_READY && location.hash === h, what || h, 60000); };
+    const run = async (text, h) => {
+      const box = await until(() => $('.td-cmd input'), 'command line');
+      type(box, text);
+      btn('GO', '.td-cmd').click(); if (h) await until(() => window.UI_READY && location.hash.startsWith(h), text, 60000);
+    };
+    await open('#club');
+    type(await until(() => field('Name of the room'), 'new room'), 'Northside Investment Club');
+    type($$('.page-club input').filter((b) => seen(b) && b.getAttribute('aria-label') === 'Your name in the room').pop(), 'Sam R');
+    btn('Open the room').click();
+    await until(() => window.UI_READY && /people$/.test(location.hash) && seen($('.cb-room-grid')), 'room open', 60000);
+    const room = location.hash.replace(/\/people$/, '');
+    type(field('Symbols for the shared watchlist'), 'KO JPM ASML BTC-USD'); btn('Add', '.cb-aside').click();
+    await until(() => $$('.cb-aside .qr').length === 4, 'room watchlist', 60000);
+    $$('.cb-tabs button')[0].click(); await until(() => seen($('details.cb-form')), 'pitches tab'); $('details.cb-form').open = true;
+    for (const [sym, day, why] of [['KO', '2025-03-12', 'Dull on purpose: sells everywhere, raises prices a little every year, pays us while we wait.'],
+      ['ASML', '', 'The only maker of these machines. The orders in the last report cover more than a year.']]) {
+      const had = $$('.cb-pitch').filter(seen).length;
+      type(field('Symbol', 'details.cb-form'), sym); type(field('Reason', 'details.cb-form'), why); if (day) type($('details.cb-form input[type=date]'), day);
+      btn('Log the pitch').click(); await until(() => $$('.cb-pitch').filter(seen).length === had + 1 && !field('Reason', 'details.cb-form').value, 'pitch ' + sym, 60000);
+    }
+    $$('.cb-tabs button')[1].click();
+    const nf = '.cb-note-form'; await until(() => field('Note', nf), 'notes tab');
+    type(field('Symbol', nf), 'JPM'); type(field('Note', nf), 'Ask Maya for the comparison of net interest income she made in October.'); btn('Save the note').click();
+    await until(() => $$('.cb-main .cb-row').filter(seen).length === 1, 'room note', 60000);
+    $$('.cb-tabs button')[3].click(); (await until(() => btn('Pin a quote'), 'filings tab')).click();
+    const dq = '.name-prompt'; await until(() => field('Quote', dq), 'filing dialog');
+    type(field('Symbol', dq), 'NVDA'); type(field('Which filing', dq), '10-K 2025');
+    type(field('Link of the filing', dq), 'https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm');
+    type(field('Quote', dq), 'Example of a pinned sentence, not a real quote from the filing.'); type(field('Section or page', dq), 'Item 1A, page 14'); btn('Pin it', dq).click();
+    await until(() => !$(dq) && $$('.cb-main .anvil-role-cb-quote').length >= 1, 'quote pinned', 60000);
+    await open('#earnings');
+    for (const d of ['2026-11-18', '2027-02-24']) {
+      btn('Add a date').click(); await until(() => field('Symbol', dq), 'date dialog');
+      type(field('Symbol', dq), 'NVDA'); type($(dq + ' input[type=date]'), d); btn('Save date', dq).click(); await until(() => !$(dq), 'date saved', 60000); await sleep(600);
+    }
+    await open('#paper');
+    for (const [s, n, why] of [['NVDA', '40', 'Orders for data centres keep growing faster than the price already expects.'],
+      ['SPY', '30', 'A yardstick beside the single share, so I see whether picking helped.']]) {
+      type(field('Symbol', '.page-paper'), s); btn('Look at the price').click();
+      await until(() => field('Shares', '.page-paper') && $('.anvil-role-cb-price').textContent.includes(s + ','), 'price of ' + s, 60000);
+      type(field('Shares', '.page-paper'), n); type(field('Your reason', '.page-paper'), why);
+      $$('.page-paper button').find((b) => seen(b) && /with practice money at/.test(b.textContent)).click();
+      await until(() => !field('Shares', '.page-paper'), 'practice trade ' + s, 60000);
+    }
+    await open('#chart/NVDA/6M'); await run('SAVE MORNING'); await sleep(1500);
+    await run('FX', '#markets/fx'); await run('SAVE MORNING'); await sleep(1500);
+    await run('JPM N', '#news/JPM'); await run('SAVE MORNING'); await sleep(1500);
+    await run('MORNING', '#layout/MORNING');
+    await until(() => $$('.cb-pane').length === 3, 'layout of three', 60000);
+    window.SEED = { home: '#markets', compare: '#chart/NVDA/1Y/AMD,INTC,SPY', room: room, roompeople: room + '/people', roomfilings: room + '/filings', roomnotes: room + '/notes' };
     return window.SEED;
   } catch (e) {
     return { error: String(e && e.message || e) };

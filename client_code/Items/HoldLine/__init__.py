@@ -11,9 +11,9 @@ class HoldLine(HoldLineTemplate):
         super().__init__(**properties)
         it = self.item
         state.set_attr(self, "href", router.href("chart", it["symbol"]))
-        self.age.text = it.get("age_s") or ""
+        self.age.text = ", ".join([x for x in (it.get("age_s"), it.get("src_s")) if x])
         self.age.role = ["qr-age", "qr-old"] if it.get("old") else ["qr-age"]
-        state.set_attr(self.age, "title", "The time of this price")
+        state.set_attr(self.age, "title", "The time of this price. " + (it.get("src_long") or ""))
         self.last.text = "%s%s" % (it["last_s"], " " + it["ccy"] if it.get("ccy") else "")
         self.price.role = ["qr-num", "t-" + it["price_tone"]]
         self.fx.role = ["qr-num", "t-" + it["fx_tone"]]

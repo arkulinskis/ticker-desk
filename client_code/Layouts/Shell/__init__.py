@@ -5,7 +5,7 @@ import anvil.js
 from anvil.js import window
 
 from ._anvil_designer import ShellTemplate
-from ... import auth, router, state, td, terminal
+from ... import auth, drill, learn, router, state, td, terminal
 
 THEMES = ["auto", "light", "dark"]
 
@@ -39,10 +39,29 @@ class Shell(ShellTemplate):
         self._tick = anvil.js.report_exceptions(self._clock)
         self._clock()
         window.setInterval(self._tick, 30000)
+        self._marks_for, self._drill_timer = None, None
+        self._load_marks_soon = anvil.js.report_exceptions(self._load_marks)
+        self._drill_ticks = anvil.js.report_exceptions(self._drill_tick)
+        state.live(self.drill_say)
+        state.live(self.drill_hint)
         self.refresh("")
 
-    def refresh(self, page):
+    def refresh(self, page, args=()):
         me = state.me()
+        who = me.get("id") if me else None
+        if who != self._marks_for:  # somebody else (or nobody) is signed in now: their layout names and questions
+            self._marks_for = who
+            terminal.set_layouts([])
+            if who:
+                window.setTimeout(self._load_marks_soon, 300)
+        self._show_marks()
+        lesson = learn.for_page(page, args)
+        self.learn_link.visible = bool(lesson)
+        if lesson:
+            state.set_attr(self.learn_link, "href", lesson[0])
+            state.set_attr(self.learn_link, "title", "Free lesson in Master Investor, opens in a new tab")
+            self.learn_text.text = lesson[1]
+        self._show_drill()
         self.classes.update({"signed-in": bool(me), "signed-out": not me})
         self.member_actions.visible = bool(me)
         self.guest_actions.visible = not me and page != "auth"
@@ -73,12 +92,97 @@ class Shell(ShellTemplate):
             self.clock.role = ["td-clock", "td-open"] if c.open else ["td-clock"]
             state.set_attr(self.clock, "title", c.label)
 
+    # ---- small reminders that follow the member from page to page
+    def _load_marks(self, *args):
+        m = state.call_quiet("my_marks") if state.me() else None
+        if m and state.me():
+            state.set_marks(paper_due=m.get("paper_due") or 0, layouts=list(m.get("layouts") or []))
+            terminal.set_layouts(m.get("layouts"))
+            self._show_marks()
+
+    def _show_marks(self):
+        due = state.marks().get("paper_due") or 0
+        self.ask_link.visible = bool(due)
+        self.ask_text.text = "1 practice trade wants an answer" if due == 1 else "%d practice trades want an answer" % due
+
+    # ---- the command trainer
+    def drill_begin(self):
+        drill.start()
+        self._last_tick = window.Date.now()
+        if self._drill_timer is None:
+            self._drill_timer = window.setInterval(self._drill_ticks, 250)
+        self._show_drill()
+        getattr(state.control(self.cmd_box), "focus")()
+
+    def _drill_off(self):
+        if self._drill_timer is not None:
+            window.clearInterval(self._drill_timer)
+            self._drill_timer = None
+        self._show_drill()
+
+    def _drill_tick(self, *args):
+        now = window.Date.now()
+        spent, self._last_tick = (now - self._last_tick) / 1000, now
+        if not drill.active() or not window.get("UI_READY") or window.document.hidden:
+            return  # loading a page (or looking elsewhere) costs no time
+        if drill.tick(min(spent, 1)):
+            self._drill_off()
+            router.go("drill")
+            return
+        v = drill.view()
+        self.drill_time.text = v["left"]
+        self.drill_time.role = ["cb-time", "cb-low"] if v["low"] else ["cb-time"]
+
+    def _show_drill(self):
+        on = drill.active()
+        self.drill_bar.visible = on
+        if not on:
+            return
+        v = drill.view()
+        self.suggest_box.visible = False
+        self.drill_time.text, self.drill_step.text, self.drill_say.text = v["left"], v["step"], v["say"]
+        self.drill_hint.text = " ".join([x for x in (v["wrong"], v["hint"]) if x])
+        self.drill_help.visible = v["can_help"]
+
+    def _drill_answer(self, cmd):
+        """During the drill a wrong command goes nowhere; a right one really opens its page. True when the command may run."""
+        r = drill.answer(cmd)
+        if r == "wrong":
+            self.cmd_box.text = ""
+            self._show_drill()
+            return False
+        if r == "done":
+            self._drill_off()
+            router.go("drill")
+            return False
+        self._show_drill()
+        return True
+
+    @handle("drill_help", "click")
+    def drill_help_click(self, **event_args):
+        drill.help_me()
+        self._show_drill()
+        getattr(state.control(self.cmd_box), "focus")()
+
+    @handle("drill_stop", "click")
+    def drill_stop_click(self, **event_args):
+        drill.stop()
+        self._drill_off()
+        router.go("drill")
+
     # ---- the command line
     def run(self, text):
         cmd = terminal.parse(text)
         self.suggest_box.visible = False
         self._sel, self._hist = -1, -1
         if cmd is None:
+            return
+        if drill.active():
+            if not self._drill_answer(cmd):
+                return
+            self.cmd_box.text = ""
+            router.go(cmd[0], *cmd[1])
+            getattr(state.control(self.cmd_box), "focus")()
             return
         typed = text.strip()
         terminal.remember(typed.upper() if " " not in typed else typed)
@@ -87,14 +191,56 @@ class Shell(ShellTemplate):
         if page == "watch-add":
             self._watch_add(args[0])
             return
-        if page == "note":
+        if page == "save-layout":
+            self._save_layout(args[0])
+            return
+        if page in ("note", "snap", "filings"):
             terminal.set_last_symbol(args[0])
-            state.store_set("open-notes", args[0])
+            state.store_set({"note": "open-notes", "snap": "open-snap", "filings": "open-filings"}[page], args[0])
             page = "chart"
         if page in ("chart", "news", "backtest") and args:
             terminal.set_last_symbol(args[0])
         getattr(state.control(self.cmd_box), "blur")()
         router.go(page, *args)
+
+    def _save_layout(self, name):
+        """SAVE NAME: this screen becomes a layout, or one more screen of the layout with that name."""
+        name = " ".join(name.upper().split())
+        if not name:
+            state.toast("Add a name, like SAVE MORNING.", "error")
+            return
+        if not state.me():
+            state.toast("Sign in to keep layouts.", "error")
+            router.remember_after(window.location.hash)
+            router.go("auth")
+            return
+        why = terminal.name_problem(name)
+        if why:
+            state.toast(why, "error")
+            return
+        page = router.current()
+        get = getattr(page, "panes", None)
+        panes = [dict(p) for p in get()] if get is not None else []
+        if not panes:
+            state.toast("This screen can't be in a layout. Charts, comparisons, headlines, your watchlist and the markets board can.", "error")
+            return
+        known = {x["name"]: [dict(p) for p in x["panes"]] for x in state.call("my_layouts") or []}
+        have = known.get(name)
+        if have is not None and getattr(page, "whole_layout", False):
+            if not confirm("Replace your layout %s with these screens?" % name, title="Replace layout", buttons=[("Cancel", False), ("Replace", True)], role="app-dialog"):
+                return
+        elif have is not None:
+            if panes[0] in have:
+                state.toast("%s already has this screen." % name)
+                return
+            if len(have) >= 6:
+                state.toast("%s already has six screens. Remove one first, or pick a new name." % name, "error")
+                return
+            panes = have + panes
+        if state.call("save_layout", name, panes):
+            if name not in terminal.layouts():
+                terminal.set_layouts(terminal.layouts() + [name])
+            state.toast("%s has %s. Type %s to open it." % (name, state.plural(len(panes), "screen"), name), "ok")
 
     def _watch_add(self, sym):
         if not state.me():
@@ -126,6 +272,8 @@ class Shell(ShellTemplate):
     @handle("cmd_box", "focus")
     def cmd_box_focus(self, **event_args):
         """Nothing typed yet: show the last commands and a few to try, so nobody has to know a code first."""
+        if drill.active():
+            return  # the list would give the answer away
         if not (self.cmd_box.text or "").strip():
             self._sel = -1
             self.suggest_panel.items = [dict(i, on=False) for i in terminal.starters()]
@@ -146,6 +294,9 @@ class Shell(ShellTemplate):
         self._suggest()
 
     def _suggest(self):
+        if drill.active():
+            self.suggest_box.visible = False
+            return
         items = terminal.suggest(self.cmd_box.text or "")
         self._sel = -1
         self.suggest_panel.items = [dict(i, on=False) for i in items]

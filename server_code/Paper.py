@@ -171,6 +171,8 @@ def _trade(symbol, side, shares, reason, shown_at):
 def _keep(me, row, expect):
     """The person's own row is the lock: two trades sent in the same second can't both spend the same cash."""
     me = app_tables.users.get_by_id(me.get_id())
+    if me is None:
+        raise Club.Refused("Sign in again to go on.")
     me["last_seen"] = C.now()
     if len(app_tables.paper_trades.search(owner=me)) != expect:
         raise Club.Refused("Another practice trade was made at the same moment. Look at your cash, then try again.")

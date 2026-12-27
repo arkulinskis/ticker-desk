@@ -17,7 +17,7 @@ import anvil.server
 from anvil import Notification
 from anvil.js import window
 
-_state = {"me": None}
+_state: dict = {"me": None, "marks": {}}
 
 
 def me():
@@ -26,6 +26,47 @@ def me():
 
 def set_me(value):
     _state["me"] = value or None
+    if not value:
+        _state["marks"] = {}
+
+
+def marks():
+    """Small things the Shell shows on every page: {"paper_due": n, "layouts": [names]} (Accounts.my_marks)."""
+    return _state["marks"]
+
+
+def set_marks(**changes):
+    _state["marks"] = dict(_state["marks"], **changes)
+
+
+def copy_text(text, done):
+    """Put text on the clipboard and say so. An address that can't be copied is shown to be copied by hand."""
+    def ok(*a):
+        toast(done, "ok")
+
+    def no(*a):
+        window.prompt("Copy this:", text)
+    clip = getattr(window.navigator, "clipboard", None)
+    if clip is None:
+        no()
+        return
+    try:
+        anvil.js.await_promise(clip.writeText(text))
+    except Exception:
+        no()
+    else:
+        ok()
+
+
+def download(media):
+    """Save a file the server made, or show why there is none. True when a file came."""
+    import anvil.media
+    if isinstance(media, dict):
+        toast(media.get("error") or "That didn't work.", "error")
+        return False
+    if media:
+        anvil.media.download(media)
+    return bool(media)
 
 
 def is_admin():
@@ -137,6 +178,11 @@ def short_date(iso):
         return ""
     y, m, d = iso[:10].split("-")
     return "%d %s" % (int(d), MONTHS[int(m) - 1])
+
+
+def long_date(iso):
+    """'2026-11-02T...' -> '2 Nov 2026'."""
+    return "%s %s" % (short_date(iso), iso[:4]) if iso else ""
 
 
 def month_year(iso):

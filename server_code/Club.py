@@ -484,6 +484,8 @@ def club_pitch_delete(club_id, pitch_id):
 # ------------------------------------------------------------------------------------------------ people
 def _lock(club_id):
     club = app_tables.clubs.get_by_id(club_id)
+    if club is None:
+        raise Refused("That room is gone.")
     club["touched"] = C.now()
     return club
 

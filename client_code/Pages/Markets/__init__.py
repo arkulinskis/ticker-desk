@@ -26,6 +26,10 @@ class Markets(MarketsTemplate):
         window.setTimeout(self._later, 60)
         self._timer = window.setInterval(self._tick, 60000)
 
+    def panes(self):
+        """This screen as a layout pane (SAVE name)."""
+        return [{"k": "board", "s": self.section if self.section in ("fx", "cmdty", "crypto", "rates", "asia", "europe") else "americas"}]
+
     def leave(self):
         if self._timer is not None:
             window.clearInterval(self._timer)
@@ -40,6 +44,8 @@ class Markets(MarketsTemplate):
         self.error.visible = False
         self.groups_panel.items = d["groups"]
         self.sectors_panel.items = d["sectors"]
+        src = sorted({r.get("src_long") or "" for r in d["sectors"]} - {""})
+        self.sectors_src.text = "Sector funds. " + " ".join(src) if src else ""
         self.gainers_panel.items = d["gainers"]
         self.losers_panel.items = d["losers"]
         day = d["day"]

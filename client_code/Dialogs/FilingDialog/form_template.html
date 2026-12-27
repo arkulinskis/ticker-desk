@@ -1,0 +1,18 @@
+<div class="ui name-prompt">
+  <anvil-component type="Label" name="title_label" prop:role='["dlg-h"]' prop:text="Pin a quote from a filing"></anvil-component>
+  <p class="td-hint">Open the filing at its official home, copy the sentence that matters and paste it here with its place. The desk keeps your quote and the link, never the document. The link opens the filing and asks your browser to jump to the sentence.</p>
+  <div class="lv-two">
+    <div class="td-field"><span class="td-label" aria-hidden="true">Symbol</span><anvil-component type="TextBox" name="symbol_box" prop:placeholder="NVDA" prop:role='["td-sym-box"]'></anvil-component></div>
+    <div class="td-field"><span class="td-label" aria-hidden="true">Which filing</span><anvil-component type="TextBox" name="name_box" prop:placeholder="10-K 2025" prop:role='[]'></anvil-component></div>
+  </div>
+  <p class="td-hint" anvil:name="where">Find it: <span anvil:name="annual_part"><a anvil:name="annual_link" href="https://www.sec.gov/" target="_blank" rel="noopener">annual reports (10-K)</a>, </span><a anvil:name="all_link" href="https://www.sec.gov/" target="_blank" rel="noopener">all filings</a></p>
+  <div class="td-field"><span class="td-label" aria-hidden="true">Link of the filing</span><anvil-component type="TextBox" name="url_box" prop:placeholder="https://www.sec.gov/Archives/..." prop:role='[]'></anvil-component></div>
+  <div class="td-field"><span class="td-label" aria-hidden="true">Quote</span><anvil-component type="TextArea" name="quote_box" prop:placeholder="The sentence, word for word" prop:role='["nt-box"]'></anvil-component></div>
+  <div class="td-field"><span class="td-label" aria-hidden="true">Section or page</span><anvil-component type="TextBox" name="place_box" prop:placeholder="Item 1A, page 14" prop:role='[]'></anvil-component></div>
+  <div class="td-field" anvil:name="room_box"><span class="td-label" aria-hidden="true">For</span><anvil-component type="DropDown" name="room_drop" prop:role='["td-select"]'></anvil-component></div>
+  <anvil-component type="Label" name="message" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+  <div class="ui-row dlg-actions">
+    <anvil-component type="Button" name="cancel_button" prop:text="Cancel" prop:role='["btn", "btn-ghost"]'></anvil-component>
+    <anvil-component type="Button" name="save_button" prop:text="Pin it" prop:role='["btn", "btn-primary"]'></anvil-component>
+  </div>
+</div>

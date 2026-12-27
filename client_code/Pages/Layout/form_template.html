@@ -1,0 +1,26 @@
+<anvil-form layout="Ticker_Desk.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap td-wrap page-layout">
+      <div anvil:name="list_box">
+        <div class="td-head"><div><h1 class="td-h1">Layouts</h1><p class="td-sub">Up to six screens under one name. On any chart, headline page or board type <code>SAVE MORNING</code>; later <code>MORNING</code> brings them all back.</p></div><span class="td-fn">LAY</span></div>
+        <anvil-component type="Label" name="list_note" prop:role='["msg-note"]' prop:visible="false"></anvil-component>
+        <section class="td-panel" anvil:name="mine_box"><h2 class="td-h2">Yours</h2><anvil-component type="RepeatingPanel" name="mine_panel" prop:item_template="Ticker_Desk.Items.LayoutLine" prop:role='["cb-list"]'></anvil-component></section>
+        <section class="td-panel" anvil:name="new_form">
+          <h2 class="td-h2">Start one here</h2>
+          <div class="cb-new-layout"><div class="td-field"><span class="td-label" aria-hidden="true">Name</span><anvil-component type="TextBox" name="name_box" prop:placeholder="MORNING" prop:role='["td-sym-box"]'></anvil-component></div><div class="td-field"><span class="td-label" aria-hidden="true">First screen</span><anvil-component type="TextBox" name="new_box" prop:placeholder="SPY, or NVDA VS AMD, or FX" prop:role='["td-sym-box"]'></anvil-component></div><anvil-component type="Button" name="new_button" prop:text="Make it" prop:role='["btn"]'></anvil-component></div>
+        </section>
+        <section class="td-panel"><h2 class="td-h2">Examples to open</h2><anvil-component type="RepeatingPanel" name="example_panel" prop:item_template="Ticker_Desk.Items.LayoutLine" prop:role='["cb-list"]'></anvil-component></section>
+        <p class="td-hint" anvil:name="guest_note"><a href="#auth/signup">Create a free account</a> to keep layouts of your own. Shared ones open without it.</p>
+      </div>
+      <div anvil:name="open_box">
+        <div class="td-head">
+          <div><h1 class="td-h1 cb-mono" anvil:name="title">Layout</h1><anvil-component type="Label" name="kind_text" prop:role='["td-sub"]'></anvil-component></div>
+          <div class="ui-row"><anvil-component type="Button" name="keep_button" prop:text="Keep it" prop:role='["btn", "btn-sm", "btn-primary"]'></anvil-component><anvil-component type="Button" name="share_button" prop:text="Copy link" prop:role='["btn", "btn-sm", "ic-link"]'></anvil-component><a class="ui-btn sm ghost" href="#layout">All layouts</a></div>
+        </div>
+        <anvil-component type="Label" name="note" prop:role='["msg-note"]' prop:visible="false"></anvil-component>
+        <anvil-component type="RepeatingPanel" name="panes_panel" prop:item_template="Ticker_Desk.Items.PaneView" prop:role='["cb-panes"]'></anvil-component>
+        <div class="td-add cb-gap" anvil:name="add_form"><anvil-component type="TextBox" name="add_box" prop:placeholder="Add a screen: NVDA N, FX, JPM BAC GS" prop:role='["td-sym-box"]'></anvil-component><anvil-component type="Button" name="add_button" prop:text="Add screen" prop:role='["btn"]'></anvil-component></div>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

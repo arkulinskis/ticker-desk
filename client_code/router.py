@@ -24,6 +24,11 @@ PAGES = {
     "holdings": (None, "Holdings"),
     "find": (None, "Find a symbol"),
     "help": (None, "Commands"),
+    "drill": (None, "Command trainer"),
+    "club": (None, "Club room"),
+    "layout": (None, "Layouts"),
+    "paper": ("user", "Practice trades"),
+    "earnings": ("user", "Results dates"),
     "watch": ("user", "Watchlist"),
     "profile": ("user", "Your profile"),
     "admin": ("admin", "Admin"),
@@ -65,6 +70,21 @@ def _form(name):
     if name == "help":
         from .Pages.Help import Help
         return Help
+    if name == "drill":
+        from .Pages.Drill import Drill
+        return Drill
+    if name == "club":
+        from .Pages.Club import Club
+        return Club
+    if name == "layout":
+        from .Pages.Layout import Layout
+        return Layout
+    if name == "paper":
+        from .Pages.Paper import Paper
+        return Paper
+    if name == "earnings":
+        from .Pages.Earnings import Earnings
+        return Earnings
     if name == "watch":
         from .Pages.Watch import Watch
         return Watch
@@ -84,6 +104,11 @@ def parse(hash_text):
 def href(name, *args):
     """'#name/arg1/arg2' with every part URL-encoded (symbols like ^GSPC and EURUSD=X)."""
     return "#" + "/".join([name] + [window.encodeURIComponent(str(a)).replace("%2C", ",") for a in args if a not in (None, "")])
+
+
+def full_address(name, *args):
+    """The whole address of a page, for copying: without ?utm... parts, so a shared link carries nothing else."""
+    return window.location.origin + window.location.pathname + href(name, *args)
 
 
 def home_page():
@@ -122,7 +147,7 @@ def show():
     anvil.open_form(page)
     shell = getattr(page, "layout", None)
     if shell is not None and hasattr(shell, "refresh"):
-        shell.refresh(name)  # Anvil reuses the layout between pages: tell it who is signed in and which page is open
+        shell.refresh(name, args)  # Anvil reuses the layout between pages: tell it who is signed in and which page is open
     window.scrollTo(0, 0)
     window.UI_READY = True  # tests and screenshots wait for this
 

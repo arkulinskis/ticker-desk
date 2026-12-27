@@ -17,6 +17,13 @@ def draw(el, kind, data, opts=None, extra=None):
     window.TD.draw(el, kind, text, json.dumps(opts or {}), extra or "")
 
 
+def price_options(d, o, marks=None):
+    """Drawing options for a price chart from get_chart()'s answer d and the settings o {"style", "sma20", ..., "vol"}."""
+    meta = {"places": d["places"], "range": d["range"], "intraday": d["intraday"], "gmtoffset": d["gmtoffset"], "symbol": d["symbol"]}
+    return {"style": o.get("style") or "candle", "sma": [p for p, k in ((20, "sma20"), (50, "sma50"), (200, "sma200")) if o.get(k)], "bb": bool(o.get("bb")),
+            "rsi": bool(o.get("rsi")), "vol": bool(o.get("vol")), "meta": meta, "marks": list(marks or [])}
+
+
 def destroy(el):
     window.TD.destroy(el)
 

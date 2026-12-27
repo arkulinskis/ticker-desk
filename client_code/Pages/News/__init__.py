@@ -19,6 +19,10 @@ class News(NewsTemplate):
         self.title.text = ("Headlines: %s" % self.sym) if self.sym else "Market headlines"
         self._load()
 
+    def panes(self):
+        """This screen as a layout pane (SAVE name)."""
+        return [{"k": "news", "s": self.sym}]
+
     def _load(self):
         d = state.call("get_news", self.sym or None)
         if not d:

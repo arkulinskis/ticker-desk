@@ -14,7 +14,7 @@ class LevelDialog(LevelDialogTemplate):
         level = self.it.get("level") or {}
         self.title_label.text = "Price level for %s" % self.it.get("symbol", "")
         state.heading(self.title_label, 2)
-        self.now_label.text = "Now %s %s, price from %s." % (self.it.get("last_s"), self.it.get("ccy") or "", self.it.get("age_s") or "an unknown time")
+        self.now_label.text = "Now %s %s, price from %s. %s" % (self.it.get("last_s"), self.it.get("ccy") or "", self.it.get("age_s") or "an unknown time", self.it.get("src_long") or "")
         for box, name, key in ((self.above_box, "Tell me above", "above"), (self.below_box, "Tell me below", "below")):
             state.set_control_attr(box, "aria-label", name)
             state.set_control_attr(box, "inputmode", "decimal")

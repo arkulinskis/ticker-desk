@@ -1,0 +1,18 @@
+<div class="ui cb-snap">
+  <anvil-component type="Label" name="title_label" prop:role='["dlg-h"]' prop:text="A picture for your slide"></anvil-component>
+  <canvas anvil:name="canvas" width="1600" height="900" role="img" aria-label="Preview of the picture"></canvas>
+  <div class="cb-snap-row">
+    <div class="td-field"><span class="td-label" aria-hidden="true">Your comment (optional)</span><anvil-component type="TextArea" name="comment_box" prop:placeholder="What should people see here?" prop:role='["cb-short"]'></anvil-component></div>
+    <div class="td-field"><span class="td-label" id="cb-look">Background</span>
+      <div class="ui-seg" role="group" aria-labelledby="cb-look">
+        <button type="button" class="on" data-look="light" anvil:name="look_light" anvil:on-dom:click="self.look_click">Light</button>
+        <button type="button" data-look="dark" anvil:name="look_dark" anvil:on-dom:click="self.look_click">Dark</button>
+      </div>
+    </div>
+  </div>
+  <p class="td-hint">Source, delay, date and "Not investment advice" are always in the picture. It is made in your browser; nothing is uploaded.</p>
+  <anvil-component type="Label" name="message" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+  <div class="ui-row dlg-actions">
+    <anvil-component type="Button" name="cancel_button" prop:text="Close" prop:role='["btn", "btn-ghost"]'></anvil-component><anvil-component type="Button" name="copy_button" prop:text="Copy" prop:role='["btn", "ic-copy"]'></anvil-component><anvil-component type="Button" name="save_button" prop:text="Download picture" prop:role='["btn", "btn-primary", "ic-download"]'></anvil-component>
+  </div>
+</div>

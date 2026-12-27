@@ -4,7 +4,9 @@ import anvil.server
 from anvil.js import window
 
 from ._anvil_designer import ChartTemplate
-from ... import router, state, terminal
+from ... import router, state, td, terminal
+from ...Dialogs.FilingDialog import FilingDialog, register_for
+from ...Dialogs.SnapDialog import SnapDialog
 
 RANGES = ["1D", "5D", "1M", "6M", "YTD", "1Y", "5Y", "MAX"]
 DEFAULT_OPTS = {"style": "candle", "sma20": False, "sma50": True, "sma200": False, "bb": False, "rsi": False, "vol": True}
@@ -20,7 +22,7 @@ class Chart(ChartTemplate):
         self.rng = args[1].upper() if len(args) > 1 and args[1].upper() in RANGES else "1Y"
         self.cmp = [s for s in (args[2].upper().split(",") if len(args) > 2 else []) if s and s != self.sym]
         self.marks, self.trade_marks, self.trades_text = [], [], ""
-        self.data = None
+        self.data, self.lines = None, None
         saved = state.load_json("chart-opts", {})
         self.opts = dict(DEFAULT_OPTS)
         if isinstance(saved, dict):
@@ -45,6 +47,14 @@ class Chart(ChartTemplate):
         self.notes_guest.visible = not state.me()
         state.set_control_attr(self.note_box, "aria-label", "A note on %s" % self.sym)
         state.set_control_attr(self.note_box, "maxlength", 1000)
+        self.quotes_panel.add_event_handler("x-delete", self._unpin)
+        self.pin_button.visible = bool(state.me())
+        where = register_for(self.sym)
+        self.filing_where.visible = bool(where)
+        if where:
+            state.set_attr(self.filing_link, "href", where[0])
+            state.set_text(self.filing_link, "%s in %s" % (self.sym, where[1]) if where[2] else where[1])
+            state.set_text(self.filing_site, "(the filings themselves, from the company)")
         self._show_controls()
         self._load()
         window.setTimeout(self._later, 40)
@@ -72,7 +82,8 @@ class Chart(ChartTemplate):
         tone = "t-" + (h.get("tone") or "flat")
         self.chg.role = ["ch-chg", tone]
         self.pct.role = ["ch-chg", tone]
-        self.asof.text = ("Older copy, the feed is slow · " if d.get("stale") else "") + "price from " + (h.get("age_s") or "an unknown time")
+        self.asof.text = ("Older copy, the feed is slow · " if d.get("stale") else "") + "price from " + (h.get("age_s") or "an unknown time") + " · " + (h.get("src_s") or "")
+        state.set_attr(self.asof, "title", h.get("src_long") or "")
         self.clear_compare.visible = bool(self.cmp)
         self._draw()
         if self.cmp:
@@ -86,6 +97,7 @@ class Chart(ChartTemplate):
         if not ok:
             state.toast(c.get("error") or "These can't be compared right now.", "error")
             return
+        self.lines = c
         names = " vs ".join(c["symbols"])
         self.multi.set_all(c["lines_json"], {}, "", "%s, percent change over %s. The table below has the numbers." % (names, _range_words(self.rng)))
         self.compare_panel.items = c["rows"]
@@ -95,11 +107,7 @@ class Chart(ChartTemplate):
         d = self.data
         if not d:
             return
-        o = self.opts
-        sma = [p for p, k in ((20, "sma20"), (50, "sma50"), (200, "sma200")) if o.get(k)]
-        meta = {"places": d["places"], "range": d["range"], "intraday": d["intraday"], "gmtoffset": d["gmtoffset"],
-                "symbol": d["symbol"]}
-        opts = {"style": o["style"], "sma": sma, "bb": o["bb"], "rsi": o["rsi"], "vol": o["vol"], "meta": meta, "marks": self.marks + self.trade_marks}
+        opts = td.price_options(d, self.opts, self.marks + self.trade_marks)
         label = "%s price chart, %s, %s over the period" % (d["symbol"], d["range"], d["period_s"])
         self.chart.set_all(d["series_json"], opts, "", label)
         if not self.cmp:
@@ -131,6 +139,8 @@ class Chart(ChartTemplate):
             syms = state.call_quiet("watch_symbols") or []
             self._watching = self.sym in list(syms)
             self._show_notes(state.call_quiet("ticker_notes", self.sym) or [])
+            self._load_quotes()
+        self._open_part()
         if state.store_get("open-notes") == self.sym:  # came here with "NVDA NOTE" or from the watchlist
             state.store_set("open-notes", "")
             box = window.document.getElementById("ch-notes")
@@ -149,6 +159,49 @@ class Chart(ChartTemplate):
         self.news_panel.items = items[:5]
         self.news_note.visible = not items
         self.news_note.text = "" if items else "No recent headlines for %s." % self.sym
+
+    # ---- pictures, layouts, filings
+    def _open_part(self):
+        """Came here with NVDA SNAP or NVDA FIL: open that part."""
+        if state.store_get("open-filings") == self.sym:
+            state.store_set("open-filings", "")
+            box = window.document.getElementById("ch-filings")
+            if box:
+                box.classList.add("td-flash")
+                box.scrollIntoView({"block": "center"})
+        if state.store_get("open-snap") == self.sym:
+            state.store_set("open-snap", "")
+            self.snap_button_click()
+
+    def panes(self):
+        """This screen as a layout pane (SAVE name): symbol, range and studies; never notes or trades."""
+        if not self.data:
+            return []
+        if self.cmp:
+            return [{"k": "vs", "s": ",".join([self.sym] + self.cmp), "r": self.rng}]
+        o = self.opts
+        return [{"k": "chart", "s": self.sym, "r": self.rng, "o": ",".join([str(o["style"])] + [k for k in ("sma20", "sma50", "sma200", "bb", "rsi", "vol") if o.get(k)])}]
+
+    @handle("snap_button", "click")
+    def snap_button_click(self, **event_args):
+        if not self.data:
+            state.toast("There is no chart to take a picture of.", "error")
+            return
+        alert(SnapDialog(data=self.data, opts=self.opts, lines=self.lines if self.cmp else None), buttons=[], large=True, role="app-dialog")
+
+    def _load_quotes(self):
+        self.quotes_panel.items = state.call_quiet("filing_quotes", self.sym) or []
+
+    @handle("pin_button", "click")
+    def pin_button_click(self, **event_args):
+        if alert(FilingDialog(symbol=self.sym), buttons=[], role="app-dialog"):
+            state.toast("Quote pinned", "ok")
+            self._load_quotes()
+
+    def _unpin(self, item, **event_args):
+        if confirm("Take this quote away? The filing itself is not touched.", title="Delete quote", buttons=[("Cancel", False), ("Delete", True)], role="app-dialog"):
+            if state.call("filing_unpin", item["id"]) is not None:
+                self._load_quotes()
 
     # ---- notes
     def _show_notes(self, notes):

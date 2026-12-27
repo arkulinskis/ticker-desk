@@ -17,14 +17,19 @@ class QuoteRow(QuoteRowTemplate):
         self.age.text = age
         self.age.role = ["qr-age", "qr-old"] if it.get("old") else ["qr-age"]
         state.set_attr(self.age, "title", "The time of this price" + (": more than five days old" if it.get("old") else ""))
-        state.set_attr(self.link, "aria-label", "%s, %s, %s, %s%s" % (it["symbol"], it["name"], it["last_s"], it["pct_s"],
-                                                                      ", price from " + age if age else ""))
+        src = it.get("src_long") or ""
+        state.set_attr(self.src, "title", src)
+        state.set_attr(self.link, "aria-label", "%s, %s, %s, %s%s%s" % (it["symbol"], it["name"], it["last_s"], it["pct_s"],
+                                                                        ", price from " + age if age else "", ". " + src if src else ""))
         self.pct.role = ["qr-num", "qr-pct", "t-" + (it.get("tone") or "flat")]
         self.chg.role = ["qr-num", "qr-chg", "t-" + (it.get("tone") or "flat")]
         self.spark.data = {"y": it.get("spark") or [], "tone": it.get("tone")}
         self.remove_button.visible = bool(it.get("removable"))
         if it.get("removable"):
             self.remove_button.tooltip = "Remove %s" % it["symbol"]
+        if it.get("by") is not None:  # a club room's list: who added it, how many notes
+            self.name.text = "%s%s" % (it["name"], " (%s)" % state.plural(it["notes"], "note") if it.get("notes") else "")
+            state.set_attr(self.name, "title", "Added by " + (it["by"] or "a former member"))
 
     @handle("remove_button", "click")
     def remove_button_click(self, **event_args):

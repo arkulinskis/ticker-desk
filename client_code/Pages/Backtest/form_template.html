@@ -59,10 +59,20 @@
               </div>
               <anvil-component type="Label" name="result_sub" prop:role='["td-sub"]'></anvil-component>
               <anvil-component type="Label" name="stale_note" prop:role='["msg-note"]' prop:visible="false"></anvil-component>
-              <h3 class="td-h3">Growth of 1</h3>
-              <anvil-component type="Ticker_Desk.Components.Chart" name="equity_chart" prop:kind="line"></anvil-component>
-              <h3 class="td-h3">Drawdown of the rule</h3>
-              <anvil-component type="Ticker_Desk.Components.Chart" name="dd_chart" prop:kind="line"></anvil-component>
+              <div class="cb-honest">
+                <div class="cb-honest-charts">
+                  <h3 class="td-h3">Growth of 1</h3>
+                  <anvil-component type="Ticker_Desk.Components.Chart" name="equity_chart" prop:kind="line"></anvil-component>
+                  <h3 class="td-h3">Drawdown of the rule</h3>
+                  <anvil-component type="Ticker_Desk.Components.Chart" name="dd_chart" prop:kind="line"></anvil-component>
+                </div>
+                <div class="cb-honest-side">
+                  <h3 class="td-h3">Before you believe it</h3>
+                  <anvil-component type="RepeatingPanel" name="honest_panel" prop:item_template="Ticker_Desk.Items.HonestRow" prop:role='["cb-list"]'></anvil-component>
+                  <anvil-component type="Label" name="tries" prop:role='["cb-tries"]'></anvil-component>
+                  <p class="td-hint"><a href="https://masterinvestor.yourupskill.com/lessons/backtest-overfitting" target="_blank" rel="noopener">Why trying many ideas fools you</a> (free lesson, new tab)</p>
+                </div>
+              </div>
             </section>
             <section class="td-panel">
               <div class="cmp cmp-head" aria-hidden="true"><span>Metric</span><span>Rule</span><span>Buy and hold</span></div>
@@ -71,6 +81,7 @@
             <section class="td-panel">
               <div class="td-panel-head"><anvil-component type="Label" name="trades_title" prop:role='["td-h2"]' prop:text="Trades"></anvil-component></div>
               <anvil-component type="RepeatingPanel" name="trades_panel" prop:item_template="Ticker_Desk.Items.TradeRow" prop:role='["tr-list"]'></anvil-component>
+              <p class="td-hint">Prices are Yahoo's daily closes, adjusted for splits and dividends.</p>
               <anvil-component type="Label" name="trades_note" prop:role='["td-hint"]' prop:visible="false"></anvil-component>
             </section>
           </div>
