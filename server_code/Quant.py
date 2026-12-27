@@ -205,19 +205,43 @@ def signals(strategy, prices, a, b):
     return out
 
 
-def backtest(dates, prices, strategy, a, b, cost_bps=5.0):
-    """Run one strategy. Returns curves (thinned), both summaries, trades and exposure."""
+def under_water(dates, equity):
+    """The longest stretch below an earlier high: {"days", "from", "to", "open"} (calendar days; open = not recovered at the end)."""
+    best = {"days": 0, "from": "", "to": "", "open": False}
+    if not equity:
+        return best
+    peak, at, wet = equity[0], 0, False
+    for i in range(1, len(equity) + 1):
+        end = i == len(equity)
+        if end or equity[i] >= peak:
+            if wet:  # it recovered on this day, or the test ended first
+                j = i - 1 if end else i
+                n = _ordinal(dates[j]) - _ordinal(dates[at])
+                if n > best["days"]:
+                    best = {"days": n, "from": dates[at], "to": dates[j], "open": end}
+            if end:
+                break
+            peak, at, wet = equity[i], i, False
+        else:
+            wet = True
+    return best
+
+
+def backtest(dates, prices, strategy, a, b, cost_bps=5.0, lag=0):
+    """Run one strategy. Returns curves (thinned), both summaries, trades and exposure. A signal at a close trades at that same close and
+    earns from the next day; lag=1 acts one trading day later (the honesty panel shows both)."""
     sig = signals(strategy, prices, a, b)
     cost = cost_bps / 10000.0
     eq, bh, rets, bh_rets = [1.0], [1.0], [], []
-    trades, open_trade, held = [], None, 0
+    trades, open_trade, held, moves = [], None, 0, 0
     for i in range(1, len(prices)):
         r = prices[i] / prices[i - 1] - 1 if prices[i - 1] else 0.0
-        pos = sig[i - 1]
-        prev = sig[i - 2] if i >= 2 else 0
+        pos = sig[i - 1 - lag] if i - 1 - lag >= 0 else 0
+        prev = sig[i - 2 - lag] if i - 2 - lag >= 0 else 0
         day = pos * r
         if pos != prev:
             day -= cost
+            moves += 1
             if pos == 1:
                 open_trade = {"in": dates[i - 1], "in_px": prices[i - 1]}
             elif open_trade is not None:
@@ -243,7 +267,7 @@ def backtest(dates, prices, strategy, a, b, cost_bps=5.0):
               "exposure": held / max(1, len(rets))})
     idx = thin(dates)
     dd = drawdowns(eq)
-    return {"strategy": s, "bench": bs, "trades": trades,
+    return {"strategy": s, "bench": bs, "trades": trades, "moves": moves, "water": under_water(dates, eq), "bench_water": under_water(dates, bh),
             "curve": {"d": [dates[i] for i in idx], "s": [round(eq[i], 5) for i in idx], "b": [round(bh[i], 5) for i in idx],
                       "dd": [round(dd[i], 5) for i in idx]},
             "in_market": sig[-1] == 1}

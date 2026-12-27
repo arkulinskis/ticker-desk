@@ -522,6 +522,239 @@ assert FEED["calls"] == before, "no requests during the pause"
 T.market_cache.get(key="feed:pause").delete()
 H.REPLIES["https://query1.finance.yahoo.com/v8/finance/chart/"] = _chart_reply
 
+#R2S
+# ---------------------------------------------------------------------------------- source and delay beside every price
+assert Clock.delay({"exchangeName": "NMS", "fullExchangeName": "NasdaqGS"}, "AAPL")["src_s"] == "Yahoo, real-time"
+assert Clock.delay({"exchangeName": "LSE"}, "SHEL.L")["delay"] == 20 and Clock.delay({"exchangeName": "CMX"}, "GC=F")["delay"] == 30
+nyse = Clock.delay({"exchangeName": "NYQ", "fullExchangeName": "NYSE"}, "JPM")
+assert nyse["delay"] is None and "unknown" in nyse["src_s"] and "NYSE" in nyse["src_long"], "Yahoo states no delay for NYSE shares: unknown, not guessed"
+
+# ---------------------------------------------------------------------------------- the honesty panel, against a hand calculation
+hd = ["2026-01-%02d" % (i + 1) for i in range(8)]
+hp = [100.0, 110.0, 99.0, 108.9, 98.01, 98.01, 120.0, 118.0]
+real_signals = Quant.signals
+Quant.signals = lambda *a: [1, 1, 0, 0, 1, 1, 1, 1]  # long from close 1 to close 3, and from close 5 to the end
+h0 = Quant.backtest(hd, hp, "x", 1, 1, 0)
+by_hand = (99.0 / 100.0) * (118.0 / 98.01)
+assert abs(h0["strategy"]["total"] - (by_hand - 1)) < 1e-9, h0["strategy"]["total"]
+h1 = Quant.backtest(hd, hp, "x", 1, 1, 100)  # 1% each time: day 2 (buy), day 4 (sell), day 6 (buy)
+by_hand = (1 + .10 - .01) * (99 / 110.0) * (1 - .01) * (1 + 0 - .01) * (120 / 98.01) * (118 / 120.0)
+assert h1["moves"] == 3 and abs(h1["strategy"]["total"] - (by_hand - 1)) < 1e-9, (h1["strategy"]["total"], by_hand - 1)
+h2 = Quant.backtest(hd, hp, "x", 1, 1, 0, lag=1)  # a day later: close 2 to close 4, close 6 to the end
+assert abs(h2["strategy"]["total"] - ((108.9 / 110.0) * (118.0 / 98.01) - 1)) < 1e-9
+Quant.signals = real_signals
+w = Quant.under_water(["2026-01-01", "2026-01-05", "2026-01-10", "2026-02-10", "2026-02-11", "2026-04-01"], [1, 2, 1.5, 2, 1.9, 1.8])
+assert w == {"days": 50, "from": "2026-02-10", "to": "2026-04-01", "open": True}, w
+w = Quant.under_water(["2026-01-01", "2026-01-05", "2026-01-10", "2026-03-10", "2026-03-11"], [1, 2, 1.5, 2, 1.9])
+assert w["days"] == 64 and w["from"] == "2026-01-05" and w["to"] == "2026-03-10" and not w["open"], w
+assert Quant.under_water(["2026-01-01", "2026-01-02"], [1, 2])["days"] == 0
+
+# ---------------------------------------------------------------------------------- since: splits, dividends, the index
+Since, Club, Dates, Filings, Paper = M["Since"], M["Club"], M["Dates"], M["Filings"], M["Paper"]
+def _adj(b, div):  # adjusted closes for a flat book with one dividend: earlier prices shrink by the payout
+    b = dict(b)
+    b["a"] = [c * ((1 - div[1] / 100.0) if d < div[0] else 1) for d, c in zip(b["d"], b["c"])]
+    return b
+TODAY = M["common"].now().date()
+RD = [(TODAY - dt.timedelta(days=k)).isoformat() for k in range(500, -1, -1)]
+def _live(ccy, price, split=(), div=None, name="NMS"):
+    px = [price(d) for d in RD]
+    b = {"d": RD, "c": px, "h": px, "l": px, "a": px, "div": [], "split": [list(x) for x in split],
+         "meta": {"currency": ccy, "exchangeName": name, "regularMarketPrice": px[-1], "chartPreviousClose": px[-2], "gmtoffset": 0,
+                  "regularMarketTime": int(M["common"].now().timestamp()) - 60}}
+    return _adj(b, div) if div else b
+D100, D50 = RD[-101], RD[-51]
+BOOK.clear()
+Feed.history = fake_history
+Feed.spark = lambda syms: ({s: {"meta": BOOK[s]["meta"], "c": BOOK[s]["c"][-3:], "t": [1, 2, 3]} for s in syms if s in BOOK}, C_iso, False, 0)
+BOOK.update({"SPY": _live("USD", lambda d: 100.0 if d < D50 else 110.0), "GROW": _live("USD", lambda d: 50.0 if d < D50 else 60.0),
+             "HALF": _live("USD", lambda d: 20.0, split=[(D50, 4.0)]), "PAYS": _live("USD", lambda d: 100.0, div=(D50, 2.0)),
+             "LON.L": _live("GBp", lambda d: 500.0, name="LSE"), "GBPUSD=X": _live("USD", lambda d: 1.25)})
+r = Since.since("GROW", 50.0, D100, 100.0, D100)
+assert abs(r["ret"] - .2) < 1e-9 and abs(r["bench"] - .1) < 1e-9 and Since.shown(r)["diff_s"] == "+10.0 points", r
+assert abs(Since.since("HALF", 80.0, D100, 100.0, D100)["ret"]) < 1e-9, "80 before a 4-for-1 split is 20 after it"
+assert abs(Since.since("PAYS", 100.0, D100, 100.0, D100)["ret"] - (1 / .98 - 1)) < 1e-9, "dividends count"
+assert Since.close_on("HALF", D100)["price"] == 80.0, "an old pitch shows the price as it traded that day"
+assert Since.since("GROW", 55.0, RD[-1], 110.0, RD[-1])["ret"] - (60 / 55.0 - 1) < 1e-9
+cal = Since.ics([("a[1]", "2027-01-31", "Did it hold; really, now?", "x" * 200 + "é" * 60)], "N")
+assert "DTSTART;VALUE=DATE:20270131" in cal and "DTEND;VALUE=DATE:20270201" in cal and "hold\\; really\\, now" in cal
+assert all(len(x.encode()) <= 75 for x in cal.split("\r\n")) and Since.cell("=1+1") == "'=1+1" and Since.cell("-3.5%") == "-3.5%"
+
+# ---------------------------------------------------------------------------------- club rooms: a stranger, a member, a removed member, another room
+eve = person("eve.secret@example.com")
+as_user(None)
+for fn, args in [("club_list", ()), ("club_create", ("A", "B")), ("club_room", ("x",)), ("club_join", ("x", "y")), ("club_export", ("x",)), ("paper_desk", ()), ("my_dates", ())]:
+    assert denied(fn, *args), fn
+as_user(ana)
+bad(call("club_create", "Uni club", "ana@example.com"), "an email is refused as a name")
+cid = ok(call("club_create", "Uni club", "Ana P"))["id"]
+room = ok(call("club_room", cid))
+code = room["code"]
+assert room["role"] == "lead" and len(code) == 11
+ok(call("club_watch_add", cid, "GROW LON.L"))
+bad(call("club_watch_add", cid, "NOPE"))
+n1 = ok(call("club_note_save", cid, "GROW", "First thought on this one"))["note"]
+bad(call("club_pitch_add", cid, "GROW", "buy", "short"), "the reason is required")
+p1 = ok(call("club_pitch_add", cid, "GROW", "buy", "Sales grow and nobody looks at it yet.", D100))["pitch"]
+assert p1["price_s"] == "50.00 USD" and p1["late"] and "close of" in p1["src_s"]
+p2 = ok(call("club_pitch_add", cid, "HALF", "avoid", "The split hides that nothing grows here."))["pitch"]
+assert not p2["late"] and "Yahoo, real-time" in p2["src_s"]
+bad(call("club_pitch_add", cid, "GROW", "buy", "A reason that is long enough", "2999-01-01"))
+as_user(eve)
+assert call("club_list")["my_name"] == "", "a name is never offered from the email"
+for fn, args in [("club_room", (cid,)), ("club_export", (cid,)), ("club_note_save", (cid, "GROW", "let me in please")), ("club_note_save", (cid, "GROW", "changed by a stranger", n1["id"], 1)),
+                 ("club_note_delete", (cid, n1["id"])), ("club_watch_add", (cid, "SPY")), ("club_watch_remove", (cid, "GROW")), ("club_pitch_add", (cid, "GROW", "buy", "Long enough reason here")),
+                 ("club_pitch_close", (cid, p1["id"], "stolen lesson")), ("club_pitch_delete", (cid, p1["id"])), ("club_member_set", (cid, "x", "lead", "")), ("club_claim", (cid,)),
+                 ("club_code_new", (cid,)), ("club_delete", (cid, "Uni club")), ("club_leave", (cid,)), ("filing_pin", ("GROW", "https://www.sec.gov/Archives/x.htm", "A quote that is long", "p. 3", "", cid)),
+                 ("date_add", ("GROW", "2027-01-20", "", "", cid))]:
+    assert bad(call(fn, *args), fn)["error"] == Club.PRIVATE, fn
+bad(call("club_peek", "AAAAA-AAAAA"))
+pk = ok(call("club_peek", code.lower()))
+assert pk == {"ok": True, "name": "Uni club", "people": 1, "my_name": "", "inside": None}, pk
+bad(call("club_join", code, "Ana P"), "names in a room are different")
+ok(call("club_join", code, "Eve"))
+assert ok(call("club_join", code, "Eve"))["already"]
+r = ok(call("club_room", cid))
+assert r["code"] == "" and not r["lead"] and "eve.secret" not in json.dumps(r) and "@" not in json.dumps(r), "no email, no code for members"
+# two people edit the same note: both texts stay
+ok(call("club_note_save", cid, "GROW", "Eve's version", n1["id"], 1))
+as_user(ana)
+k = ok(call("club_note_save", cid, "GROW", "Ana's version, started from the old text", n1["id"], 1))
+assert k["kept_both"] and {n["text"] for n in ok(call("club_room", cid))["notes"]} == {"Eve's version", "Ana's version, started from the old text"}
+# pitches measured against the index; closing freezes them
+r = ok(call("club_room", cid))
+pp = {p["symbol"]: p for p in r["pitches"]}
+assert pp["GROW"]["ret_s"] == "+20.0%" and pp["GROW"]["bench_s"] == "+10.0%" and pp["GROW"]["diff_s"] == "+10.0 points", pp["GROW"]
+ok(call("club_pitch_close", cid, p1["id"], "Growth came as we thought."))
+as_user(eve)
+assert ok(call("club_pitch_close", cid, p1["id"], "Eve's lesson at the same time"))["kept_both"]
+bad(call("club_pitch_delete", cid, p2["id"]), "only its writer or a lead")
+lesson = [p for p in ok(call("club_room", cid))["pitches"] if p["symbol"] == "GROW"][0]
+assert "as we thought" in lesson["lesson"] and "Eve's lesson" in lesson["lesson"] and lesson["ret_s"] == "+20.0%"
+# results dates and filing quotes in the room
+soon, past = (TODAY + dt.timedelta(days=9)).isoformat(), D50
+ok(call("date_add", "GROW", soon, "after", "https://investor.example.com/x", cid))
+ok(call("date_add", "GROW", past, "before", "", cid))
+bad(call("date_add", "GROW", soon, "after", "", cid), "the same date twice")
+bad(call("date_add", "GROW", soon, "after", "http://x.com"))
+bad(call("date_confirm", ok(call("club_room", cid))["dates"][0]["id"]), "somebody else checks it")
+bad(call("filing_pin", "GROW", "https://sec.gov.evil.com/Archives/a.htm", "A quote that is long", "Item 1A"), "a look-alike host")
+bad(call("filing_pin", "GROW", "https://user:pw@www.sec.gov/a.htm", "A quote that is long", "Item 1A"))
+bad(call("filing_pin", "GROW", "https://www.sec.gov/Archives/a.htm", "A quote that is long", ""), "the place is required")
+bad(call("filing_pin", "GROW", "https://www.sec.gov/Archives/a.htm", "x" * 601, "p 1"), "no copy of the document")
+ok(call("filing_pin", "GROW", "https://www.sec.gov/ix?doc=/Archives/edgar/data/1/a.htm#item1a", "Our growth may not last for ever - and more", "Item 1A, page 14", "10-K 2026", cid))
+as_user(ana)
+r = ok(call("club_room", cid))
+assert r["dates"][0]["by"] == "Eve" and "+20.0% from the close of" in r["dates"][0]["react"] and "+10.0%" in r["dates"][0]["react"], r["dates"][0]
+ok(call("date_confirm", r["dates"][0]["id"]))
+assert ok(call("club_room", cid))["dates"][0]["confirmed_by"].startswith("Ana P on ")
+f0 = r["quotes"][0]
+assert f0["open"].startswith("https://www.sec.gov/Archives/edgar/data/1/a.htm#item1a:~:text=") and "%2D" in f0["open"] and f0["place"] == "Item 1A, page 14"
+assert len(call("filing_quotes", "GROW")) == 1 and ok(call("my_dates"))["ahead"][0]["room"] == "Uni club"
+# another room sees nothing of it, also with ids of this one
+as_user(bob)
+other = ok(call("club_create", "Rival club", "Bob"))["id"]
+note_id = r["notes"][0]["id"]
+bad(call("club_note_save", other, "GROW", "Written over from another room", note_id, 1))
+ok(call("club_note_delete", other, note_id)); ok(call("club_pitch_delete", other, p2["id"]))
+bad(call("club_pitch_close", other, p2["id"], "wrong room lesson"))
+bad(call("date_confirm", r["dates"][0]["id"])); bad(call("date_delete", r["dates"][0]["id"])); bad(call("filing_unpin", f0["id"]))
+assert call("filing_quotes", "GROW") == [] and ok(call("my_dates"))["ahead"] == []
+as_user(ana)
+assert len(ok(call("club_room", cid))["notes"]) == 2 and len(ok(call("club_room", cid))["pitches"]) == 2
+# the room outlives its people
+people = {m["name"]: m["id"] for m in ok(call("club_room", cid))["people"]}
+bad(call("club_leave", cid), "the only lead can't just go")
+bad(call("club_member_set", cid, people["Ana P"], "member", ""), "a room always has a lead")
+bad(call("club_delete", cid, "Uni club"), "not while others are here")
+as_user(eve)
+bad(call("club_claim", cid)); bad(call("club_member_set", cid, people["Eve"], "lead", ""))
+for m in T.club_members.search(club=T.clubs.get(name="Uni club"), name="Ana P"):
+    m["seen"] = now - dt.timedelta(days=200)
+assert ok(call("club_room", cid))["can_claim"]
+ok(call("club_claim", cid))
+assert ok(call("club_room", cid))["lead"]
+as_user(ana)
+ok(call("club_leave", cid, True))
+assert bad(call("club_room", cid))["error"] == Club.PRIVATE
+as_user(eve)
+r = ok(call("club_room", cid))
+assert "Ana P" not in json.dumps(r) and len(r["pitches"]) == 2, "her name goes, her work stays"
+import io, zipfile  # noqa: E402
+z = zipfile.ZipFile(io.BytesIO(anvil.server.call("club_export", cid).get_bytes()))
+assert len(z.namelist()) == 8 and "Sales grow" in z.read("pitches.csv").decode() and "Yahoo" in z.read("watchlist.csv").decode()
+assert not any(b"@example.com" in z.read(n) for n in z.namelist()), "no email in the export"
+# a removed member: out at once, and the old code is dead
+ok_code = T.clubs.get(name="Uni club")["code"]
+as_user(bob)
+ok(call("club_join", ok_code, "Bob S"))
+as_user(eve)
+ok(call("club_member_remove", cid, [m["id"] for m in ok(call("club_room", cid))["people"] if m["name"] == "Bob S"][0]))
+as_user(bob)
+assert bad(call("club_room", cid))["error"] == Club.PRIVATE and bad(call("club_export", cid))["error"] == Club.PRIVATE
+bad(call("club_join", ok_code, "Bob S"), "the code changed with it")
+as_user(eve)
+bad(call("club_delete", cid, "Uni")); ok(call("club_delete", cid, "uni club"))
+assert not T.club_notes.search() and not T.club_pitches.search() and len(T.clubs.search()) == 1
+
+# ---------------------------------------------------------------------------------- practice trades
+q = ok(call("paper_quote", "GROW"))
+why = "I think the market has not seen the growth yet."
+bad(call("paper_trade", "GROW", "buy", 10, "why not", q["at"]), "a reason is required")
+r = bad(call("paper_trade", "GROW", "buy", 10, why, q["at"] - 60))
+assert r["quote"]["at"] == q["at"], "a newer price is shown first"
+bad(call("paper_trade", "GROW", "buy", 10, why, None))
+bad(call("paper_trade", "GROW", "buy", 100000, why, q["at"]), "more than the practice cash")
+bad(call("paper_trade", "GROW", "sell", 1, why, q["at"]), "nothing to sell")
+ok(call("paper_trade", "GROW", "buy", 100, why, q["at"]))
+ql = ok(call("paper_quote", "LON.L"))
+ok(call("paper_trade", "LON.L", "buy", 1000, "Pence, not pounds: this is cheap.", ql["at"]))
+d = ok(call("paper_desk"))
+assert d["sums"]["cash_s"] == "$87,750.00" and d["sums"]["worth_s"] == "$100,000.00", d["sums"]
+assert call("my_ledger")["empty"], "practice trades never touch the real holdings"
+t = [x for x in d["trades"] if x["symbol"] == "GROW"][0]
+bad(call("paper_review", t["id"], "held", "It did what I thought"), "not before 90 days")
+assert call("my_marks")["paper_due"] == 0
+row = T.paper_trades.get(symbol="GROW")
+row["due"] = TODAY.isoformat()
+assert call("my_marks")["paper_due"] == 1
+bad(call("paper_review", t["id"], "held", "")); bad(call("paper_review", t["id"], "great", "It did what I thought"))
+as_user(bob)
+bad(call("paper_review", t["id"], "held", "not mine")); assert ok(call("paper_desk"))["empty"]
+as_user(eve)
+ok(call("paper_review", t["id"], "early", ""))
+assert row["due"] == (TODAY + dt.timedelta(days=90)).isoformat() and call("my_marks")["paper_due"] == 0
+assert b"Did your reason for GROW hold" in anvil.server.call("paper_calendar").get_bytes().replace(b"\r\n ", b"")
+assert "Yahoo" in anvil.server.call("paper_export").get_bytes().decode("utf-8")
+Feed.spark, keep = (lambda syms: ({s: {"meta": BOOK[s]["meta"], "c": [1, 2], "t": [1, 2]} for s in syms if s in BOOK}, C_iso, True, 0)), Feed.spark
+bad(call("paper_trade", "GROW", "buy", 1, why, q["at"]), "never at an older copy")
+Feed.spark = keep
+ok(call("paper_reset"))
+
+# ---------------------------------------------------------------------------------- layouts: only market screens, never anything private
+P = M["ScreenSets"].clean_pane
+assert P({"k": "chart", "s": "nvda", "r": "9X", "o": "line,evil,rsi", "note": "secret"}) == {"k": "chart", "s": "NVDA", "r": "1Y", "o": "line,rsi"}
+assert P({"k": "holdings", "s": "NVDA"}) is None and P({"k": "vs", "s": "NVDA"}) is None and P({"k": "board", "s": "x"}) is None and P("x") is None
+bad(call("save_layout", "1x", [{"k": "board", "s": "fx"}])); bad(call("save_layout", "BANKS", [{"k": "notes", "s": "JPM"}]))
+ok(call("save_layout", "banks", [{"k": "list", "s": "jpm,bac"}, {"k": "board", "s": "fx"}]))
+ok(call("save_layout", "BANKS", [{"k": "news", "s": ""}]))
+assert call("my_layouts") == [{"name": "BANKS", "panes": [{"k": "news", "s": ""}]}] and call("my_marks")["layouts"] == ["BANKS"]
+as_user(bob)
+assert call("my_layouts") == []
+ok(call("delete_layout", "BANKS"))
+as_user(eve)
+assert len(call("my_layouts")) == 1
+Feed.history, Feed.spark = real_history, real_spark
+as_user(None)
+op = ok(call("open_panes", [{"k": "chart", "s": "NVDA", "r": "6M", "o": ""}, {"k": "board", "s": "fx"}, {"k": "holdings", "s": "x"}]))
+assert op["dropped"] == 1 and op["panes"][0]["d"]["ok"] and len(op["panes"][1]["d"]["rows"]) == 6
+bad(call("open_panes", []))
+bt = ok(call("run_backtest", "NVDA", "sma_cross", 50, 200, 5, 5))
+assert [h["k"] for h in bt["honest"]] == ["Buying the index instead", "What costs took", "Trades", "Longest time under water", "Acting one day later"]
+assert ok(call("club_example"))["pitches"]
+as_user(ana)
+#R2E
+
 # ---------------------------------------------------------------------------------- demo data + admin tools
 as_user(ana)
 assert denied("clear_market_cache")
@@ -554,7 +787,7 @@ assert "email" in r["tables"]["users"] and "symbol" in r["tables"]["watchlist"] 
 
 # ---------------------------------------------------------------------------------- every callable is covered by a permission check
 # A callable that changes data without require_user / a C.require_* check is a security hole. List the public ones here.
-PUBLIC = {"get_relief", "get_compare", "ledger_report", "ledger_example", "check_trades", "read_trades_csv", "log_client_error", "get_me", "session_ping", "submit_feedback", "get_markets", "get_quotes", "get_chart", "get_stats", "get_news", "find_symbols", "get_hero", "run_backtest", "run_risk", "list_portfolios", "legal_state", "legal_accept", "lifetime_status", "lifetime_confirm", "subscription_status", "subscription_confirm", "items_status", "items_checkout", "items_confirm"}
+PUBLIC = {"open_panes", "club_example", "get_relief", "get_compare", "ledger_report", "ledger_example", "check_trades", "read_trades_csv", "log_client_error", "get_me", "session_ping", "submit_feedback", "get_markets", "get_quotes", "get_chart", "get_stats", "get_news", "find_symbols", "get_hero", "run_backtest", "run_risk", "list_portfolios", "legal_state", "legal_accept", "lifetime_status", "lifetime_confirm", "subscription_status", "subscription_confirm", "items_status", "items_checkout", "items_confirm"}
 for name, (f, need) in sorted(anvil.server.CALLABLES.items()):
     if name in PUBLIC:
         continue

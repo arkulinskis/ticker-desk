@@ -44,3 +44,12 @@ def update_profile(name):
         return C.fail("Please use at least 2 characters for your name.")
     user["display_name"] = name
     return C.ok(me=me_dict(user))
+
+
+@anvil.server.callable(require_user=True)
+def my_marks():
+    """Small things the frame around every page shows a member: how many practice trades want an answer, and the names of saved layouts
+    (the command line recalls them). Asked separately from get_me, after the first page is up."""
+    from . import Paper, ScreenSets
+    me = C.require_user()
+    return {"paper_due": Paper.due_count(me), "layouts": ScreenSets.names_of(me)}

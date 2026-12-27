@@ -39,7 +39,7 @@ def get_watchlist():
             q = Markets.quote_row(s, data[s]["meta"], data[s]["c"])
         else:  # keep it on the list even when the feed has no answer for it right now
             q = {"symbol": s, "name": "No quote right now", "last": None, "last_s": "–", "chg_s": "–", "pct": None,
-                 "pct_s": "–", "tone": "flat", "spark": [], "ccy": "", "at": None, "age_s": "", "old": False}
+                 "pct_s": "–", "tone": "flat", "spark": [], "ccy": "", "at": None, "age_s": "", "old": False, "src_s": "", "src_long": ""}
         q["notes"] = counts.get(s, 0)
         q["level"] = level_state(row, data.get(s))
         out.append(q)
@@ -144,7 +144,8 @@ def set_level(symbol, above=None, below=None):
 # ------------------------------------------------------------------------------------------------ notes on a ticker
 def _note(r):
     return {"id": r.get_id(), "symbol": r["symbol"], "text": r["text"], "created": C.iso(r["created"]),
-            "price_s": "" if r["price"] is None else "%s %s" % (Markets.fmt_num(r["price"], Markets.places_for(r["price"])), r["ccy"] or "")}
+            "price_s": "" if r["price"] is None else "%s %s" % (Markets.fmt_num(r["price"], Markets.places_for(r["price"])), r["ccy"] or ""),
+            "src_s": r["price_src"] or ("" if r["price"] is None else "Yahoo, delay not kept")}
 
 
 @anvil.server.callable(require_user=True)
@@ -173,7 +174,7 @@ def add_note(symbol, text):
     data, _f, _st, _n = Feed.spark([s])  # no price right now: the note is kept without one
     m = (data.get(s) or {}).get("meta") or {}
     r = app_tables.ticker_notes.add_row(owner=me, symbol=s, text=t, price=m.get("regularMarketPrice"), ccy=m.get("currency") or "",
-                                        created=C.now())
+                                        price_src=Clock.stamp(m, s) if m.get("regularMarketPrice") is not None else None, created=C.now())
     return C.ok(note=_note(r))
 
 

@@ -73,6 +73,359 @@ db_schema:
     indexes: []
     server: full
     title: Saved backtests
+  club_events:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: club
+      target: clubs
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: text
+      type: string
+    - admin_ui:
+        order: 2
+        width: 200
+      name: created
+      type: datetime
+    indexes: []
+    server: full
+    title: 'Club: what happened'
+  club_members:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: club
+      target: clubs
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: user
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 2
+        width: 200
+      name: name
+      type: string
+    - admin_ui:
+        order: 3
+        width: 200
+      name: role
+      type: string
+    - admin_ui:
+        order: 4
+        width: 200
+      name: title
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: joined
+      type: datetime
+    - admin_ui:
+        order: 6
+        width: 200
+      name: seen
+      type: datetime
+    - admin_ui:
+        order: 7
+        width: 200
+      name: left
+      type: datetime
+    indexes: []
+    server: full
+    title: Club members
+  club_notes:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: club
+      target: clubs
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: by
+      target: club_members
+      type: link_single
+    - admin_ui:
+        order: 2
+        width: 200
+      name: by_name
+      type: string
+    - admin_ui:
+        order: 3
+        width: 200
+      name: symbol
+      type: string
+    - admin_ui:
+        order: 4
+        width: 200
+      name: text
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: price
+      type: number
+    - admin_ui:
+        order: 6
+        width: 200
+      name: ccy
+      type: string
+    - admin_ui:
+        order: 7
+        width: 200
+      name: price_src
+      type: string
+    - admin_ui:
+        order: 8
+        width: 200
+      name: rev
+      type: number
+    - admin_ui:
+        order: 9
+        width: 200
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 10
+        width: 200
+      name: edited
+      type: datetime
+    - admin_ui:
+        order: 11
+        width: 200
+      name: edited_by
+      type: string
+    indexes: []
+    server: full
+    title: Club notes
+  club_pitches:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: club
+      target: clubs
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: by
+      target: club_members
+      type: link_single
+    - admin_ui:
+        order: 2
+        width: 200
+      name: by_name
+      type: string
+    - admin_ui:
+        order: 3
+        width: 200
+      name: symbol
+      type: string
+    - admin_ui:
+        order: 4
+        width: 200
+      name: side
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: reason
+      type: string
+    - admin_ui:
+        order: 6
+        width: 200
+      name: price
+      type: number
+    - admin_ui:
+        order: 7
+        width: 200
+      name: ccy
+      type: string
+    - admin_ui:
+        order: 8
+        width: 200
+      name: price_day
+      type: string
+    - admin_ui:
+        order: 9
+        width: 200
+      name: price_src
+      type: string
+    - admin_ui:
+        order: 10
+        width: 200
+      name: bench_price
+      type: number
+    - admin_ui:
+        order: 11
+        width: 200
+      name: bench_day
+      type: string
+    - admin_ui:
+        order: 12
+        width: 200
+      name: late
+      type: bool
+    - admin_ui:
+        order: 13
+        width: 200
+      name: rev
+      type: number
+    - admin_ui:
+        order: 14
+        width: 200
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 15
+        width: 200
+      name: closed
+      type: datetime
+    - admin_ui:
+        order: 16
+        width: 200
+      name: closed_by
+      type: string
+    - admin_ui:
+        order: 17
+        width: 200
+      name: lesson
+      type: string
+    - admin_ui:
+        order: 18
+        width: 200
+      name: result
+      type: simpleObject
+    indexes: []
+    server: full
+    title: Club pitches
+  club_watch:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: club
+      target: clubs
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: symbol
+      type: string
+    - admin_ui:
+        order: 2
+        width: 200
+      name: by_name
+      type: string
+    - admin_ui:
+        order: 3
+        width: 200
+      name: added
+      type: datetime
+    indexes: []
+    server: full
+    title: Club watchlist
+  clubs:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: name
+      type: string
+    - admin_ui:
+        order: 1
+        width: 200
+      name: code
+      type: string
+    - admin_ui:
+        order: 2
+        width: 200
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 3
+        width: 200
+      name: touched
+      type: datetime
+    indexes: []
+    server: full
+    title: Club rooms
+  earnings_dates:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: club
+      target: clubs
+      type: link_single
+    - admin_ui:
+        order: 2
+        width: 200
+      name: by
+      target: club_members
+      type: link_single
+    - admin_ui:
+        order: 3
+        width: 200
+      name: by_name
+      type: string
+    - admin_ui:
+        order: 4
+        width: 200
+      name: symbol
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: date
+      type: string
+    - admin_ui:
+        order: 6
+        width: 200
+      name: timing
+      type: string
+    - admin_ui:
+        order: 7
+        width: 200
+      name: url
+      type: string
+    - admin_ui:
+        order: 8
+        width: 200
+      name: confirmed_by
+      type: string
+    - admin_ui:
+        order: 9
+        width: 200
+      name: created
+      type: datetime
+    indexes: []
+    server: full
+    title: Results dates
   error_log:
     client: none
     columns:
@@ -172,6 +525,65 @@ db_schema:
     indexes: []
     server: full
     title: Feedback
+  filing_quotes:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: club
+      target: clubs
+      type: link_single
+    - admin_ui:
+        order: 2
+        width: 200
+      name: by
+      target: club_members
+      type: link_single
+    - admin_ui:
+        order: 3
+        width: 200
+      name: by_name
+      type: string
+    - admin_ui:
+        order: 4
+        width: 200
+      name: symbol
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: quote
+      type: string
+    - admin_ui:
+        order: 6
+        width: 200
+      name: place
+      type: string
+    - admin_ui:
+        order: 7
+        width: 200
+      name: title
+      type: string
+    - admin_ui:
+        order: 8
+        width: 200
+      name: url
+      type: string
+    - admin_ui:
+        order: 9
+        width: 200
+      name: created
+      type: datetime
+    indexes: []
+    server: full
+    title: Quotes from filings
   item_purchases:
     client: none
     columns:
@@ -244,6 +656,33 @@ db_schema:
     indexes: []
     server: full
     title: Item purchases
+  layouts:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: name
+      type: string
+    - admin_ui:
+        order: 2
+        width: 200
+      name: panes
+      type: simpleObject
+    - admin_ui:
+        order: 3
+        width: 200
+      name: updated
+      type: datetime
+    indexes: []
+    server: full
+    title: Saved layouts
   lifetime_purchases:
     client: none
     columns:
@@ -322,6 +761,83 @@ db_schema:
     indexes: []
     server: full
     title: Market data cache
+  paper_trades:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: symbol
+      type: string
+    - admin_ui:
+        order: 2
+        width: 200
+      name: side
+      type: string
+    - admin_ui:
+        order: 3
+        width: 200
+      name: shares
+      type: number
+    - admin_ui:
+        order: 4
+        width: 200
+      name: price
+      type: number
+    - admin_ui:
+        order: 5
+        width: 200
+      name: ccy
+      type: string
+    - admin_ui:
+        order: 6
+        width: 200
+      name: price_day
+      type: string
+    - admin_ui:
+        order: 7
+        width: 200
+      name: price_src
+      type: string
+    - admin_ui:
+        order: 8
+        width: 200
+      name: bench_price
+      type: number
+    - admin_ui:
+        order: 9
+        width: 200
+      name: bench_day
+      type: string
+    - admin_ui:
+        order: 10
+        width: 200
+      name: reason
+      type: string
+    - admin_ui:
+        order: 11
+        width: 200
+      name: due
+      type: string
+    - admin_ui:
+        order: 12
+        width: 200
+      name: reviews
+      type: simpleObject
+    - admin_ui:
+        order: 13
+        width: 200
+      name: created
+      type: datetime
+    indexes: []
+    server: full
+    title: Practice trades
   portfolios:
     client: none
     columns:
@@ -465,6 +981,11 @@ db_schema:
         width: 200
       name: created
       type: datetime
+    - admin_ui:
+        order: 6
+        width: 200
+      name: price_src
+      type: string
     indexes: []
     server: full
     title: Notes on a ticker

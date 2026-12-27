@@ -339,7 +339,7 @@ def report(trades, base):
             tot[k] += v
         avg = sum(n * c for n, c, _e in lots) / held * u if held > 1e-9 else None
         rows.append({"symbol": s, "name": qr["name"], "open": held > 1e-9, "shares_s": _shares(held) if held > 1e-9 else "sold",
-                     "avg_s": Markets.fmt_num(avg) if avg else "–", "last_s": qr["last_s"], "age_s": qr["age_s"], "old": qr["old"], "ccy": qr["ccy"],
+                     "avg_s": Markets.fmt_num(avg) if avg else "–", "last_s": qr["last_s"], "age_s": qr["age_s"], "src_s": qr["src_s"], "src_long": qr["src_long"], "held": held, "old": qr["old"], "ccy": qr["ccy"],
                      "value": value, "value_s": Money.money(value, base), "pct_s": qr["pct_s"], "tone": qr["tone"], "pct": qr["pct"], "last": qr["last"],
                      "price_s": Money.money(r["price"], base, sign=True), "price_tone": _tone(r["price"]),
                      "div_s": Money.money(r["div"], base) if r["div"] else "–",

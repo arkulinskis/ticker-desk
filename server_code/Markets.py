@@ -4,6 +4,7 @@ backtest or a risk report. Saving things (watchlist, portfolios, runs) lives in 
 Numbers are formatted here (Python on the server is fast; the browser's Python is slow), so every reply carries both
 the raw value and its display text.
 """
+import bisect
 import datetime as dt
 import math
 
@@ -112,8 +113,8 @@ def quote_row(sym, meta, closes, name=None):
     pct = (chg / prev) if (chg is not None and prev) else None
     pl = places_for(last, meta.get("priceHint"))
     pts = closes[-40:] if closes else []
-    when = Clock.age(meta)
-    return {"symbol": sym, "at": when["at"], "age_s": when["age_s"], "old": when["old"], "name": name or NAMES.get(sym) or meta.get("shortName") or meta.get("longName") or sym,
+    when, src = Clock.age(meta), Clock.delay(meta, sym)
+    return {"symbol": sym, "src_s": src["src_s"], "src_long": src["src_long"], "delay": src["delay"], "at": when["at"], "age_s": when["age_s"], "old": when["old"], "name": name or NAMES.get(sym) or meta.get("shortName") or meta.get("longName") or sym,
             "last": last, "last_s": fmt_num(last, pl), "chg_s": ("–" if chg is None else "{:+,.{p}f}".format(chg, p=pl)),
             "pct": pct, "pct_s": fmt_pct(pct), "tone": tone(pct), "spark": [prev] + pts if prev and pts else pts,
             "ccy": meta.get("currency") or ""}
@@ -142,7 +143,7 @@ def relief(items, size_note, size_text=Money.big_usd):
         pts = list(zip((sp or {}).get("t") or [], (sp or {}).get("c") or [])) if prev else []
         step = max(1, len(pts) // 32)
         out.append({"s": q["symbol"], "n": q["name"], "z": size, "z_s": size_text(size) if size else "", "p": round(q["pct"], 5), "l": q["last_s"],
-                    "c": q["ccy"], "a": q["age_s"], "r": [[t, round(c / prev - 1, 5)] for t, c in pts[::step]]})
+                    "c": q["ccy"], "a": "%s, %s" % (q["age_s"], q.get("src_s") or "Yahoo"), "r": [[t, round(c / prev - 1, 5)] for t, c in pts[::step]]})
     return Feed.dumps({"tiles": out, "note": size_note}) if out else ""
 
 
@@ -303,7 +304,7 @@ def get_compare(symbols, rng="1Y"):
         same = rng in ("1D", "5D", "1M")
         rows.append({"i": i, "symbol": s, "name": m.get("longName") or m.get("shortName") or NAMES.get(s) or s, "ret": ret,
                      "ret_s": fmt_pct(ret, 1), "tone": tone(ret), "div_s": "–" if same else fmt_pct(tot, 1), "drop_s": fmt_pct(worst, 1),
-                     "ccy": m.get("currency") or "", "age_s": Clock.age(m)["age_s"], "main": i == 0})
+                     "ccy": m.get("currency") or "", "age_s": Clock.stamp(m, s), "main": i == 0})
         lines.append(y)
     off = got[syms[0]]["meta"].get("gmtoffset") if syms[0] in got else 0
     d0 = dt.datetime.fromtimestamp(start + int(off or 0), dt.timezone.utc)
@@ -355,6 +356,7 @@ def get_stats(symbol):
     year = prices[-252:] if len(prices) >= 252 else prices
     rows = [
         ("Price from", Clock.age(m)["age_s"], "warn" if Clock.age(m)["old"] else ""),
+        ("Source and delay", Clock.delay(m, sym)["src_s"], ""),
         ("Previous close", fmt_num(day_prev(sym, m, prices), pl), ""),
         ("Day range", "%s to %s" % (fmt_num(m.get("regularMarketDayLow"), pl), fmt_num(m.get("regularMarketDayHigh"), pl)), ""),
         ("52-week range", "%s to %s" % (fmt_num(m.get("fiftyTwoWeekLow") or (min(year) if year else None), pl),
@@ -410,7 +412,7 @@ def get_hero():
         return None
     head = quote_row("NVDA", d["meta"], [])
     six = (d["c"][-1] / d["c"][0] - 1) if d["c"] and d["c"][0] else None
-    return {"symbol": "NVDA", "c": d["c"][-130:], "last_s": head["last_s"], "pct_s": "6M " + fmt_pct(six), "tone": tone(six),
+    return {"symbol": "NVDA", "c": d["c"][-130:], "last_s": head["last_s"], "pct_s": "6M " + fmt_pct(six), "tone": tone(six), "src_s": head["src_s"], "age_s": head["age_s"],
             "fetched": fetched}
 
 
@@ -443,13 +445,63 @@ def run_backtest(symbol, strategy, a, b, years, cost_bps):
         return C.fail("%s has too little history for a backtest (%d days)." % (sym, len(prices)))
     r = Quant.backtest(days, prices, strategy, p[0], p[1], cost)
     spec = Quant.STRATEGIES[strategy]
+    honest = _honesty(sym, days, prices, strategy, p, cost, years, r)
     rule = str(spec["rule"]).format(a=_n(p[0]), b=_n(p[1]), b10=_n(p[1] / 10.0))
     return C.ok(symbol=sym, name=d["meta"].get("longName") or d["meta"].get("shortName") or sym, strategy=strategy,
                 strategy_name=spec["name"], rule=rule, a=p[0], b=p[1], years=years, cost=cost,
                 start=days[0], end=days[-1], in_market=r["in_market"], curve_json=Feed.dumps(r["curve"]),
                 table=compare_table(r["strategy"], r["bench"], extra=True), raw=_raw(r["strategy"]),
                 trades=[_trade(t) for t in reversed(r["trades"][-60:])], trade_count=len(r["trades"]),
-                fetched=fetched, stale=stale)
+                honest=honest, fetched=fetched, stale=stale)
+
+
+INDEX = "SPY"  # a fund on the S&P 500: with adjusted closes its dividends are in, which the bare index leaves out
+
+
+def _honesty(sym, days, prices, strategy, p, cost, years, r):
+    """The rows beside every backtest: what costs took, how few trades it was, the index over the same days, the longest time below an
+    earlier high, and the same rule acting a day later. Each row = {"k", "v", "tone", "note"}."""
+    total = r["strategy"]["total"]
+    free = Quant.backtest(days, prices, strategy, p[0], p[1], 0)["strategy"]["total"]
+    late = Quant.backtest(days, prices, strategy, p[0], p[1], cost, lag=1)["strategy"]["total"]
+    spy, why = None, ""
+    try:
+        d, _f, _s = Feed.daily(INDEX, years)
+        i, j = bisect.bisect_right(d["d"], days[0]) - 1, bisect.bisect_right(d["d"], days[-1]) - 1
+        if i >= 0 and j > i:
+            spy = d["p"][j] / d["p"][i] - 1
+        else:
+            why = "SPY only trades since %s, so there is no fair comparison over these days." % d["d"][0]
+    except (Feed.FeedDown, Feed.NotFound):
+        why = "The feed had no index prices just now."
+    n, closed, w, bw = len(r["trades"]), len([t for t in r["trades"] if not t.get("open")]), r["water"], r["bench_water"]
+
+    def pts(x):
+        return "{:+.1f} points".format(x * 100)
+    if n == 0:
+        few = "The rule never bought anything, so there is nothing to judge."
+    elif closed < 30:
+        few = "Fewer than 30 finished trades: luck and skill look the same with so few."
+    else:
+        few = "%d of them finished. More trades say more, but only about this one symbol and period." % closed
+    rows = [
+        {"k": "Buying the index instead", "v": fmt_pct(spy, 1), "tone": tone(spy), "note": why or "SPY, dividends included, same first and last day. The rule made %s, so it is %s %s." % (
+            fmt_pct(total, 1), pts(total - spy).lstrip("+-"), "ahead" if total > spy else "behind")},
+        {"k": "What costs took", "v": pts(total - free) if r["moves"] and cost else "0.0 points", "tone": "down" if total - free < -0.0005 else "flat",
+         "note": "%d buys and sells at %g basis points each. Without costs the rule made %s. Taxes and the gap between bid and ask are not in here." % (r["moves"], cost, fmt_pct(free, 1))},
+        {"k": "Trades", "v": "%d" % n, "tone": "warn" if closed < 30 else "", "note": few},
+        {"k": "Longest time under water", "v": _span(w["days"]) if w["days"] else "none", "tone": "", "note": ("From %s to %s%s. Holding %s: %s%s." % (
+            w["from"], w["to"], ", and still not back" if w["open"] else "", sym, _span(bw["days"]) if bw["days"] else "none", ", still not back" if bw["open"] else "")) if w["days"]
+         else "The rule was never below an earlier high in this period."},
+        {"k": "Acting one day later", "v": fmt_pct(late, 1), "tone": tone(late), "note": "The test buys at the very close that gives the signal. In real life you may only manage the next one: then it made this, against %s." % fmt_pct(total, 1)},
+    ]
+    return rows
+
+
+def _span(n):
+    if n < 60:
+        return "%d days" % n
+    return "%d months" % round(n / 30.44) if n < 730 else "%.1f years" % (n / 365.25)
 
 
 def _n(x):
