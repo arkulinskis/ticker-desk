@@ -268,7 +268,7 @@ def _room(club_id):
         q.update(removable=mine["role"] != "alumni", notes=counts.get(s, 0), by=who.get(s) or "")
         rows.append(q)
     out = [_pitch_out(p, live, mine) for p in pitches]
-    done = [p for p in out if p["diff"] is not None]
+    done = [p for p in out if p["diff"] is not None and abs(p["diff"]) > 1e-6]  # a pitch of today has nothing to show yet
     ahead = len([p for p in done if (p["diff"] > 0) == (p["side"] == "buy")])
     events = list(app_tables.club_events.search(tables.order_by("created", ascending=False), club=club))[:40]
     return C.ok(id=club.get_id(), name=club["name"], code=_show_code(club["code"]) if mine["role"] == "lead" else "", role=mine["role"], my_name=mine["name"],
@@ -403,7 +403,7 @@ def _pitch_add(club_id, symbol, side, reason, day):
         raise Refused("The room holds up to %d pitches." % MAX_PITCHES)
     if len([p for p in mine_all if p["closed"] is None]) >= MAX_OPEN:
         raise Refused("Up to %d pitches can be open at once. Close one with what you learned first." % MAX_OPEN)
-    today = C.now().date().isoformat()
+    today = Clock.today().isoformat()
     late = False
     if day:
         try:
@@ -725,7 +725,7 @@ def club_example():
     live = Since.quotes([e[0] for e in EXAMPLE] + [Since.BENCH])
     out = []
     for sym, side, ago, by, why in EXAMPLE:
-        day = Clock.trading_day(C.now().date() - dt.timedelta(days=ago)).isoformat()
+        day = Clock.trading_day(Clock.today() - dt.timedelta(days=ago)).isoformat()
         try:
             q, b = Since.close_on(sym, day), Since.close_on(Since.BENCH, day)
         except (Feed.FeedDown, Feed.NotFound):

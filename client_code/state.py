@@ -172,17 +172,25 @@ MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "
                "November", "December"]
 
 
+def _local(iso):
+    """The day a moment has on the reader's own calendar; a plain date stays what it is."""
+    if "T" not in iso:
+        return iso[:10]
+    d = window.Reflect.construct(window.Date, [iso])
+    return "%04d-%02d-%02d" % (int(d.getFullYear()), int(d.getMonth()) + 1, int(d.getDate()))
+
+
 def short_date(iso):
     """'2026-11-02T...' -> '2 Nov'."""
     if not iso:
         return ""
-    y, m, d = iso[:10].split("-")
+    y, m, d = _local(iso).split("-")
     return "%d %s" % (int(d), MONTHS[int(m) - 1])
 
 
 def long_date(iso):
     """'2026-11-02T...' -> '2 Nov 2026'."""
-    return "%s %s" % (short_date(iso), iso[:4]) if iso else ""
+    return "%s %s" % (short_date(iso), _local(iso)[:4]) if iso else ""
 
 
 def month_year(iso):

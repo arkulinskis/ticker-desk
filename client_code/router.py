@@ -138,11 +138,17 @@ def show():
         title = "%s %s" % (args[0].upper(), title)
     window.document.title = title + " · " + APP_NAME
     window.UI_READY = False
+    _r["turn"] = turn = _r.get("turn", 0) + 1
     old = _r["page"]
     leave = getattr(old, "leave", None)
     if leave is not None:
         leave()  # pages with timers (the live board) stop them here
     page = _form(name)(args=args)
+    if turn != _r["turn"]:  # a newer address was opened while this page waited for the server: that one stays
+        leave = getattr(page, "leave", None)
+        if leave is not None:
+            leave()
+        return
     _r["page"] = page
     anvil.open_form(page)
     shell = getattr(page, "layout", None)

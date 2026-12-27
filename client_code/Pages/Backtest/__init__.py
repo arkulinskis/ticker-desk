@@ -1,4 +1,5 @@
 from anvil import *
+from anvil.js import window
 
 from ._anvil_designer import BacktestTemplate
 from ... import router, state, terminal
@@ -121,9 +122,10 @@ class Backtest(BacktestTemplate):
             d["rule"], d["start"], d["end"], "%g bp" % d["cost"], "In the market" if d["in_market"] else "In cash")
         self.stale_note.visible = bool(d.get("stale"))
         self.stale_note.text = "The price feed was slow: this uses an older copy of the prices."
+        wide = window.innerWidth > 1240  # the charts stand beside the honesty lines then
         label = "%s growth of 1, rule against buy and hold" % d["symbol"]
-        self.equity_chart.set_all(d["curve_json"], {"from": [["s", "Rule", "brand"], ["b", "Buy and hold", "muted"]]}, "", label)
-        self.dd_chart.set_all(d["curve_json"], {"from": [["dd", "Drawdown", "down"]], "mode": "dd", "height": 170}, "",
+        self.equity_chart.set_all(d["curve_json"], {"from": [["s", "Rule", "brand"], ["b", "Buy and hold", "muted"]], "height": 420 if wide else 280}, "", label)
+        self.dd_chart.set_all(d["curve_json"], {"from": [["dd", "Drawdown", "down"]], "mode": "dd", "height": 260 if wide else 170}, "",
                               "%s drawdowns of the rule" % d["symbol"])
         self.honest_panel.items = d.get("honest") or []
         self.tries.text = _tries(d)

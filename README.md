@@ -14,9 +14,9 @@ Finance prices, Yahoo Finance + Google News headlines). Built on [Anvil](https:/
 
 **Command line** (header, every page; start typing anywhere): symbols (`AAPL`, `^GSPC`, `EURUSD=X`, `BTC-USD`,
 `SHEL.L`), symbol + function (`NVDA GP/N/BT/W/NOTE`), comparisons of two to six symbols (`AAPL VS MSFT VS GOOGL`,
-`COMP AAPL MSFT`), `$W` for a ticker spelled like a command, screens (`WEI`, `MAP`, `HOLD`, `TOP`, `SECF`, `FX`, `CMDTY`, `RATES`, `CRYPTO`, `N`, `W`, `PORT`, `BT`, `HELP`), `FIND <name>`. A starter list on focus,
+`COMP AAPL MSFT`), `$W` for a ticker spelled like a command, screens (`WEI`, `MAP`, `HOLD`, `TOP`, `SECF`, `FX`, `CMDTY`, `RATES`, `CRYPTO`, `N`, `W`, `PORT`, `BT`, `CLUB`, `PAPER`, `EARN`, `LAY`, `DRILL`, `HELP`), `NVDA SNAP / FIL / EARN`, `SAVE <name>` and `OPEN <name>` for layouts, `FIND <name>`. A starter list on focus,
 the functions of a ticker as soon as it is typed, suggestions while
-typing (arrow keys), history of the last 30 commands, amber function keys (WEI GP N BT HOLD PORT W HELP) and a New York
+typing (arrow keys), history of the last 30 commands, amber function keys (WEI GP N BT HOLD PORT W CLUB HELP) and a New York
 clock with the session state.
 
 **World markets (#markets, WEI):** board of 38 instruments in 7 groups (Americas, Europe, Asia-Pacific, rates,
@@ -55,6 +55,30 @@ portfolios for everyone; members save their own.
 **Watchlist (#watch, W, members):** add several symbols at once, live quotes, its own relief, notes, five starters, and
 price levels (above / below) that also catch a cross while you were away. Levels are checked when the list is opened
 and while it stays open; no email or phone message is sent.
+
+**Club room (#club, CLUB):** a private room for an investment club, opened by link and code. Shared watchlist, notes, results dates
+and filing quotes; a pitch log with date, price of that day, reason, and what happened since against the S&P 500 fund. Lead, member
+and alumni (read and export) roles that can be handed on, so a room outlives any one account; full export. When two people save the same note, both versions stay.
+Only members see anything; the name in a room is chosen by the person, never taken from an email.
+
+**Practice trades (#paper, PAPER, members):** practice money, apart from Holdings. Every trade needs a reason, fills at the newest price in the feed (never one
+older than the price shown), and is asked about again after 90 days (on the desk, and through a calendar file).
+
+**Results dates (#earnings, EARN, members):** dates typed or confirmed by a member or a club ("entered by"), never guessed, with how the price moved
+around past ones.
+
+**Layouts (#layout, LAY):** put screens side by side with `SAVE MORNING`, open them with `MORNING`. A shared link carries what the
+screens show, never holdings, amounts or notes.
+
+**Command trainer (#drill, DRILL):** ten commands on the real command line in two minutes; hints fade as you learn. Progress stays in the browser.
+
+**Picture (NVDA SNAP):** a 1600 x 900 picture of a chart for a slide, made in the browser, always with source, time and "Not investment advice".
+
+**Filing quotes (NVDA FIL):** links to the official filing index, and quotes a member pastes with section or page and an official link. No copy of a document is stored.
+
+**Where a price comes from:** every price names its source and the delay Yahoo states for that exchange, or "delay unknown". Backtests carry a
+"Before you believe it" column: costs, number of trades, the index with dividends over the same days, longest time under water, and how many ideas you tried.
+Pages link to the matching free lesson in Master Investor.
 
 **Find (#find/QUERY)** symbol search by name; **Commands (#help)** the full command list and data notes.
 

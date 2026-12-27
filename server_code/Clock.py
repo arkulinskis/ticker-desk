@@ -73,6 +73,17 @@ def ny_now(now=None):
     return now - dt.timedelta(hours=4 if start <= now < end else 5)
 
 
+def today():
+    """The desk's calendar day: New York's, the one its clock shows (the server's own day is already tomorrow there in the evening)."""
+    return ny_now().date()
+
+
+def day(iso):
+    """'2026-11-17' -> '17 Nov 2026'."""
+    y, m, d = iso[:10].split("-")
+    return "%d %s %s" % (int(d), MONTHS[int(m) - 1], y)
+
+
 def status(now=None):
     """{"open", "label", "ny_time", "why"} for the New York Stock Exchange's regular session."""
     ny = ny_now(now)

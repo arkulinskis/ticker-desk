@@ -60,7 +60,7 @@
     const open = async (h, what) => { window.UI_READY = false; location.hash = h; await until(() => window.UI_READY && location.hash === h, what || h, 60000); };
     const run = async (text, h) => {
       const box = await until(() => $('.td-cmd input'), 'command line');
-      type(box, text);
+      type(box, text); if (h) window.UI_READY = false;
       btn('GO', '.td-cmd').click(); if (h) await until(() => window.UI_READY && location.hash.startsWith(h), text, 60000);
     };
     await open('#club');

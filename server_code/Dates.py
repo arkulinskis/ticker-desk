@@ -16,7 +16,7 @@ import anvil.tables as tables
 from anvil.tables import app_tables
 
 from . import common as C
-from . import Club, Feed, Markets, Since
+from . import Clock, Club, Feed, Markets, Since
 
 TIMING = {"before": "before the market opens", "after": "after it closes", "": "time of day not known"}
 MAX_DATES = 300
@@ -29,7 +29,7 @@ def reaction(sym, day, timing):
         b, _f, _s = Feed.history(Since.BENCH, Since.add_days(day, -12))
     except (Feed.FeedDown, Feed.NotFound):
         return None
-    today = C.now().date().isoformat()
+    today = Clock.today().isoformat()
     i = bisect.bisect_left(h["d"], day)  # the results day itself, or the first trading day after it
     a, z = {"before": (i - 1, i), "after": (i, i + 1)}.get(timing, (i - 1, i + 1))
     if i < len(h["d"]) and h["d"][i] != day and timing == "after":
@@ -52,7 +52,7 @@ def _day_over(meta, day):
 
 def _rows_out(rows, mine_test, names, everything=False):
     """Date rows -> what the page shows: upcoming ones first, each with the reaction to the latest earlier date of the same symbol."""
-    today = C.now().date().isoformat()
+    today = Clock.today().isoformat()
     past: dict = {}
     for r in sorted(rows, key=lambda r: r["date"], reverse=True):
         if r["date"] <= today:
@@ -64,7 +64,7 @@ def _rows_out(rows, mine_test, names, everything=False):
         if key not in seen:
             x = reaction(r["symbol"], r["date"], r["timing"] or "")
             seen[key] = None if x is None else "%s from the close of %s to the close of %s%s" % (
-                Markets.fmt_pct(x["pct"], 1), x["from"], x["to"], ", S&P 500 (SPY) %s" % Markets.fmt_pct(x["spy"], 1) if x["spy"] is not None else "")
+                Markets.fmt_pct(x["pct"], 1), Clock.day(x["from"]), Clock.day(x["to"]), ", S&P 500 (SPY) %s" % Markets.fmt_pct(x["spy"], 1) if x["spy"] is not None else "")
         return seen[key]
     out = []
     for r in rows:
@@ -141,7 +141,7 @@ def date_add(symbol, day, timing, url="", club_id=None):
             d = dt.date.fromisoformat(str(day or "")[:10])
         except ValueError:
             raise Club.Refused("Pick the day of the results.")
-        if d > C.now().date() + dt.timedelta(days=400) or d < dt.date(1990, 1, 1):
+        if d > Clock.today() + dt.timedelta(days=400) or d < dt.date(1990, 1, 1):
             raise Club.Refused("That day is too far away.")
         if timing not in TIMING:
             raise Club.Refused("Pick when on the day the results come out.")
@@ -157,7 +157,7 @@ def date_add(symbol, day, timing, url="", club_id=None):
         if len(rows) >= MAX_DATES:
             raise Club.Refused("Up to %d dates are kept. Delete old ones first." % MAX_DATES)
         try:
-            Feed.history(s, Since.add_days(min(d, C.now().date()).isoformat(), -12))
+            Feed.history(s, Since.add_days(min(d, Clock.today()).isoformat(), -12))
         except Feed.NotFound:
             raise Club.Refused("No market has a symbol %s. Type FIND and a name to look it up." % s)
         except Feed.FeedDown:

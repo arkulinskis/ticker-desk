@@ -5,7 +5,7 @@ description: Context, workflow and recipes for Ticker Desk (folder ticker-desk),
 
 # Ticker Desk: working on the app
 
-**What it is:** a market terminal in the browser for investors, students and curious people, open to visitors. Core loop: type a ticker or command in the header's command line -> the screen opens. Areas: world markets board (WEI), charts with studies (GP), headlines (N), backtests (BT), portfolio risk (PORT), holdings ledger (HOLD), market relief in 3D (MAP), watchlist with price levels and notes (W, members), find, commands. Built 2026-12-15 from a LinkedIn post (someone's Claude-built "Bloomberg terminal").
+**What it is:** a market terminal in the browser for investors, students and curious people, open to visitors. Core loop: type a ticker or command in the header's command line -> the screen opens. Areas: world markets board (WEI), charts with studies (GP), headlines (N), backtests (BT), portfolio risk (PORT), holdings ledger (HOLD), market relief in 3D (MAP), watchlist with price levels and notes (W, members), club rooms (CLUB), practice trades (PAPER), results dates (EARN), saved layouts (LAY), command trainer (DRILL), find, commands. Built 2026-12-15 from a LinkedIn post (someone's Claude-built "Bloomberg terminal").
 
 **Where it lives:**
 - Folder `C:\Users\arkvi\Documents\CLAUDE\ticker-desk\` = the git clone of **github.com/arkulinskis/ticker-desk**, branch `master`.
@@ -51,17 +51,20 @@ client_code/
   td.py                    thin wrapper over window.TD (td-engine.js): draw/destroy/ny_clock
   Layouts/Shell            header with the command line (+ suggestions, type-anywhere), nav, account menu, the
                            function-key strip + NY clock, footer (data delay + not-advice line), phone tab bar (everyone)
-  Pages/                   Landing, Markets, Chart, News, Backtest, Risk, Holdings, Watch (members), Find, Help, Auth, Profile, Admin
+  Pages/                   Landing, Markets, Chart, News, Backtest, Risk, Holdings, Watch (members), Club, Paper, Earnings, Layout, Drill, Find, Help, Auth, Profile, Admin
   Components/              Chart (any TD chart: price, line, multi, spark, heat), Relief (3D treemap, td-relief.js), HeroTerminal
+  drill.py, screens.py, learn.py   trainer logic; layout panes (address, pack/unpack); Master Investor lesson per page and command
   Items/                   QuoteRow, BoardGroup, SectorTile, NewsRow, StatRow, Suggestion, CompareRow, TradeRow, RunRow,
                            HoldingRow, PortfolioChip, RiskCard, RiskHolding, ScenarioRow, SearchRow, NavLink, FeedbackRow, UserRow
   Dialogs/                 NamePrompt (name for a saved portfolio), LevelDialog, ImportDialog (CSV) + the template's lifetime/plan dialogs
 server_code/               Feed (Yahoo chart/spark/search + RSS, market_cache with TTLs, stale fallback), Quant (pure-Python
                            maths: indicators, backtest, risk), Clock (NYSE holidays, price age, day words), Money (pence,
-                           currencies, rates), Ledger (holdings: FIFO, splits, dividends, currency, CSV), Markets (public terminal callables), Desk (watchlist,
+                           currencies, rates), Ledger (holdings: FIFO, splits, dividends, currency, CSV), Markets (public terminal callables), Club (rooms), Paper, Dates (results), Filings, ScreenSets
+                           (layouts), Since (what a price did since a day, against SPY), Desk (watchlist,
                            portfolios, saved backtests), common.py (C.*), Accounts, Admin, DemoData (model portfolios), Feedback, SchemaCheck
 theme/assets/td-engine.js  the SVG chart engine (TD.draw(el, kind, dataJson, opts, extraJson)); redraws on resize + theme
 theme/assets/td-relief.js  the 3D market relief on the New Dawn kit (nd-stage.js + nd-three.min.js, loaded only when seen)
+theme/assets/td-snap.js    the picture for a slide (window.TDS: draw, save, copy)
 theme/assets/              app.css (tokens + pages + the role layer), icons.css (generated), app-kit.js, theme.css
                            (loading spinner), icon.svg + PNGs (tools/make_icons.py)
 tools/                     check.py, assets.py, build_icons.py, make_icons.py, ui_test.py + ui/, live/drive.mjs, testing/
@@ -149,6 +152,13 @@ tools/                     check.py, assets.py, build_icons.py, make_icons.py, u
 - **Feed trouble:** Feed.FeedDown -> callables answer `C.fail(FEED_DOWN)` unless a cached copy exists (then `stale`).
   Admin -> Clear market cache drops every cached answer.
 
+- **Price source and delay:** Clock.delay / Clock.stamp turn what Yahoo states per exchange into words ("Yahoo, 15 min delay", "Yahoo, delay
+  unknown"). Never print a price without that label; client: `td.price_options`.
+- **Club rooms:** every callable in Club.py goes through one membership check that answers the same sentence for "not a member" and "no such room".
+  Notes carry a version number: saving over a newer version keeps both. A room always keeps at least one lead.
+- **Practice trades:** when the feed has a newer price than the member was shown, or only an old copy, nothing is traded and the new price is shown first.
+- **Lessons:** learn.py holds the lesson addresses of Master Investor. Test an address before adding it.
+- **Layout links** (`screens.pack`) carry only public screens and symbols. Never add holdings, amounts or notes.
 - **Holdings maths:** Ledger.report(). Yahoo closes are split-adjusted, so typed shares are multiplied by later splits and
   typed prices divided. Money paid is converted once, at the rate of its day; the value uses the latest rate; the
   difference is the currency line. Value - paid + dividends must equal the three parts (tested).
@@ -168,6 +178,7 @@ tools/                     check.py, assets.py, build_icons.py, make_icons.py, u
 - Yahoo's keyless endpoints (query1.finance.yahoo.com /v8/finance/chart, /v7/finance/spark, /v1/finance/search) need a
   browser-like User-Agent; spark refuses more than 20 symbols (400). SEC EDGAR and Stooq refuse plain server requests.
 - `UI.store.get` returns JS proxies: use `state.load_json`/`save_json` for real lists and dicts.
+- Pages wait for the server inside `__init__`, so a slow page can finish after a newer one: router.show() counts turns and drops the late one.
 - Pages with timers (Markets refreshes every minute) define `leave()`; router.show() calls it on the old page.
 - Theme default is the night desk (`UI.theme()` defaults to 'dark' in app-kit.js); Day/Auto in the account menu.
 

@@ -2,7 +2,7 @@
   <anvil-block slot="content">
     <div class="ui-wrap td-wrap page-club">
       <div anvil:name="lobby">
-        <div class="td-head"><div><h1 class="td-h1">Club rooms</h1><p class="td-sub">A private room for an investment club. It remembers who pitched what, why, at which price, and what happened since. Also after graduation.</p></div><span class="td-fn">CLUB</span></div>
+        <div class="td-head"><div><h1 class="td-h1">Club rooms</h1><p class="td-sub">A private room for an investment club. It remembers who pitched what, why, at which price, and what happened since. Also after graduation.</p></div></div>
         <anvil-component type="Label" name="lobby_note" prop:role='["msg-note"]' prop:visible="false"></anvil-component>
         <section class="td-panel" anvil:name="rooms_box"><h2 class="td-h2">Your rooms</h2><anvil-component type="RepeatingPanel" name="rooms_panel" prop:item_template="Ticker_Desk.Items.RoomLine" prop:role='["cb-list"]'></anvil-component></section>
         <div class="cb-two" anvil:name="member_box">

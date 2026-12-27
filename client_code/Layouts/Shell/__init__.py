@@ -152,6 +152,7 @@ class Shell(ShellTemplate):
             self._show_drill()
             return False
         if r == "done":
+            self.cmd_box.text = ""
             self._drill_off()
             router.go("drill")
             return False

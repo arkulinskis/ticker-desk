@@ -13,7 +13,7 @@ import anvil.tables as tables
 from anvil.tables import app_tables
 
 from . import common as C
-from . import Club, Feed, Ledger, Markets, Money, Since
+from . import Clock, Club, Feed, Ledger, Markets, Money, Since
 
 START = 100000.0
 ASK_AFTER = 90
@@ -31,13 +31,13 @@ def _as_trades(rows):
 
 
 def _due(r, today=None):
-    today = today or C.now().date().isoformat()
+    today = today or Clock.today().isoformat()
     return bool(r["due"]) and r["due"] <= today
 
 
 def due_count(user):
     """How many trades want an answer: get_me() carries it, so the desk can say it wherever the app is opened."""
-    today = C.now().date().isoformat()
+    today = Clock.today().isoformat()
     return len([1 for r in app_tables.paper_trades.search(owner=user) if _due(r, today)])
 
 
@@ -163,7 +163,7 @@ def _trade(symbol, side, shares, reason, shown_at):
         raise Club.Refused("That costs %s and you have %s of practice cash left." % (Money.money(cost, "USD"), Money.money(cash, "USD")))
     row = {"symbol": s, "side": side, "shares": n, "price": float(price["price"]), "ccy": price["ccy"], "price_day": price["day"], "price_src": price["src"],
            "bench_price": float(bench["price"]) if bench else None, "bench_day": bench["day"] if bench else None, "reason": why,
-           "due": (C.now().date() + dt.timedelta(days=ASK_AFTER)).isoformat(), "reviews": []}
+           "due": (Clock.today() + dt.timedelta(days=ASK_AFTER)).isoformat(), "reviews": []}
     return _keep(me, row, len(rows))
 
 
@@ -196,7 +196,7 @@ def paper_review(trade_id, verdict, text):
         if verdict in ("held", "wrong", "luck") and len(t) < 5:
             raise Club.Refused("Add a few words: what happened?")
         res = Since.shown(Since.since(r["symbol"], r["price"], r["price_day"], r["bench_price"], r["bench_day"], None, Since.quotes([r["symbol"], Since.BENCH])))
-        return _review_tx(trade_id, {"verdict": verdict, "text": t, "when": C.now().date().isoformat(), "ret_s": res["ret_s"], "bench_s": res["bench_s"]})
+        return _review_tx(trade_id, {"verdict": verdict, "text": t, "when": Clock.today().isoformat(), "ret_s": res["ret_s"], "bench_s": res["bench_s"]})
     return Club._answer(go)
 
 
@@ -205,7 +205,7 @@ def _review_tx(trade_id, entry):
     r = app_tables.paper_trades.get_by_id(trade_id)
     if r is None or not _due(r):
         return C.ok(already=True)
-    r.update(reviews=(r["reviews"] or []) + [entry], due=(C.now().date() + dt.timedelta(days=AGAIN)).isoformat() if entry["verdict"] == "early" else None)
+    r.update(reviews=(r["reviews"] or []) + [entry], due=(Clock.today() + dt.timedelta(days=AGAIN)).isoformat() if entry["verdict"] == "early" else None)
     return C.ok(already=False)
 
 
@@ -223,7 +223,7 @@ def paper_calendar():
     rows = [r for r in _rows(C.require_user()) if r["due"]]
     if not rows:
         return C.fail("Nothing to ask about yet. Make a practice trade first.")
-    today = C.now().date().isoformat()
+    today = Clock.today().isoformat()
     ev = [("p" + r.get_id(), max(r["due"], today), "Did your reason for %s hold?" % r["symbol"], "Practice trade of %s: %s %s at %s %s.\nYour reason: %s\nAnswer it in Ticker Desk, page PAPER. Practice money, not advice." % (
         r["price_day"], "bought" if r["side"] == "buy" else "sold", Ledger._shares(r["shares"]), Markets.fmt_num(r["price"]), r["ccy"], r["reason"])) for r in rows]
     return anvil.BlobMedia("text/calendar", Since.ics(ev, "Practice trades to look back on").encode("utf-8"), name="practice-reviews.ics")

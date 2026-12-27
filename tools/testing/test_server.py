@@ -522,7 +522,6 @@ assert FEED["calls"] == before, "no requests during the pause"
 T.market_cache.get(key="feed:pause").delete()
 H.REPLIES["https://query1.finance.yahoo.com/v8/finance/chart/"] = _chart_reply
 
-#R2S
 # ---------------------------------------------------------------------------------- source and delay beside every price
 assert Clock.delay({"exchangeName": "NMS", "fullExchangeName": "NasdaqGS"}, "AAPL")["src_s"] == "Yahoo, real-time"
 assert Clock.delay({"exchangeName": "LSE"}, "SHEL.L")["delay"] == 20 and Clock.delay({"exchangeName": "CMX"}, "GC=F")["delay"] == 30
@@ -555,7 +554,7 @@ def _adj(b, div):  # adjusted closes for a flat book with one dividend: earlier 
     b = dict(b)
     b["a"] = [c * ((1 - div[1] / 100.0) if d < div[0] else 1) for d, c in zip(b["d"], b["c"])]
     return b
-TODAY = M["common"].now().date()
+TODAY = Clock.today()
 RD = [(TODAY - dt.timedelta(days=k)).isoformat() for k in range(500, -1, -1)]
 def _live(ccy, price, split=(), div=None, name="NMS"):
     px = [price(d) for d in RD]
@@ -753,7 +752,6 @@ bt = ok(call("run_backtest", "NVDA", "sma_cross", 50, 200, 5, 5))
 assert [h["k"] for h in bt["honest"]] == ["Buying the index instead", "What costs took", "Trades", "Longest time under water", "Acting one day later"]
 assert ok(call("club_example"))["pitches"]
 as_user(ana)
-#R2E
 
 # ---------------------------------------------------------------------------------- demo data + admin tools
 as_user(ana)
