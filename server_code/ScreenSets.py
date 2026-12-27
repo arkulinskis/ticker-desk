@@ -132,6 +132,41 @@ def _save_tx(user_id, name, panes):
 
 
 @anvil.server.callable(require_user=True)
+def add_screen(name, pane):
+    """One more screen for the layout with this name (a new layout when there is none). Read and written in one step: two quick SAVEs keep both."""
+    me = C.require_user()
+    n, good = clean_name(name), clean_pane(pane)
+    if not n:
+        return C.fail("A layout's name has 2 to 24 letters or digits and starts with a letter, like MORNING.")
+    if not good:
+        return C.fail("This screen can't be in a layout. Charts, comparisons, headlines, your watchlist and the markets board can.")
+    if C.rate_limited("save_layout", 60, 3600):
+        return C.fail("That's a lot of saving in one hour. Please try again later.")
+    return _add_tx(me.get_id(), n, good)
+
+
+@tables.in_transaction
+def _add_tx(user_id, name, pane):
+    me = app_tables.users.get_by_id(user_id)
+    if me is None:
+        return C.fail("Sign in again to go on.")
+    me["last_seen"] = C.now()  # two first SAVEs of one name at the same moment meet on this row: one of them runs again
+    rows = list(app_tables.layouts.search(owner=me, name=name))
+    if not rows and len(app_tables.layouts.search(owner=me)) >= MAX_LAYOUTS:
+        return C.fail("You can keep up to %d layouts. Delete one first." % MAX_LAYOUTS)
+    have = clean_panes(rows[0]["panes"]) if rows else []
+    if pane in have:
+        return C.ok(name=name, count=len(have), added=False)
+    if len(have) >= MAX_PANES:
+        return C.fail("%s already has six screens. Remove one first, or pick a new name." % name)
+    if rows:
+        rows[0].update(panes=have + [pane], updated=C.now())
+    else:
+        app_tables.layouts.add_row(owner=me, name=name, panes=[pane], updated=C.now())
+    return C.ok(name=name, count=len(have) + 1, added=True)
+
+
+@anvil.server.callable(require_user=True)
 def delete_layout(name):
     for r in app_tables.layouts.search(owner=C.require_user(), name=clean_name(name) or ""):
         r.delete()

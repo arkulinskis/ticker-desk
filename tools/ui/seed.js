@@ -102,9 +102,9 @@
       $$('.page-paper button').find((b) => seen(b) && /with practice money at/.test(b.textContent)).click();
       await until(() => !field('Shares', '.page-paper'), 'practice trade ' + s, 60000);
     }
-    await open('#chart/NVDA/6M'); await run('SAVE MORNING'); await sleep(1500);
-    await run('FX', '#markets/fx'); await run('SAVE MORNING'); await sleep(1500);
-    await run('JPM N', '#news/JPM'); await run('SAVE MORNING'); await sleep(1500);
+    await open('#chart/NVDA/6M'); await run('SAVE MORNING'); await until(() => document.body.innerText.includes('MORNING has 1 screen.'), 'saved 1 screen', 60000);
+    await run('FX', '#markets/fx'); await run('SAVE MORNING'); await until(() => document.body.innerText.includes('MORNING has 2 screens.'), 'saved 2 screens', 60000);
+    await run('JPM N', '#news/JPM'); await run('SAVE MORNING'); await until(() => document.body.innerText.includes('MORNING has 3 screens.'), 'saved 3 screens', 60000);
     await run('MORNING', '#layout/MORNING');
     await until(() => $$('.cb-pane').length === 3, 'layout of three', 60000);
     window.SEED = { home: '#markets', compare: '#chart/NVDA/1Y/AMD,INTC,SPY', room: room, roompeople: room + '/people', roomfilings: room + '/filings', roomnotes: room + '/notes' };

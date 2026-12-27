@@ -225,23 +225,23 @@ class Shell(ShellTemplate):
         if not panes:
             state.toast("This screen can't be in a layout. Charts, comparisons, headlines, your watchlist and the markets board can.", "error")
             return
-        known = {x["name"]: [dict(p) for p in x["panes"]] for x in state.call("my_layouts") or []}
-        have = known.get(name)
-        if have is not None and getattr(page, "whole_layout", False):
-            if not confirm("Replace your layout %s with these screens?" % name, title="Replace layout", buttons=[("Cancel", False), ("Replace", True)], role="app-dialog"):
+        if getattr(page, "whole_layout", False):
+            if name in [x["name"] for x in state.call("my_layouts") or []] and not confirm(
+                    "Replace your layout %s with these screens?" % name, title="Replace layout", buttons=[("Cancel", False), ("Replace", True)], role="app-dialog"):
                 return
-        elif have is not None:
-            if panes[0] in have:
-                state.toast("%s already has this screen." % name)
-                return
-            if len(have) >= 6:
-                state.toast("%s already has six screens. Remove one first, or pick a new name." % name, "error")
-                return
-            panes = have + panes
-        if state.call("save_layout", name, panes):
-            if name not in terminal.layouts():
-                terminal.set_layouts(terminal.layouts() + [name])
-            state.toast("%s has %s. Type %s to open it." % (name, state.plural(len(panes), "screen"), name), "ok")
+            r = state.call("save_layout", name, panes)
+            count, added = len(panes), True
+        else:
+            r = state.call("add_screen", name, panes[0])
+            count, added = (r["count"], r["added"]) if r else (0, False)
+        if not r:
+            return
+        if name not in terminal.layouts():
+            terminal.set_layouts(terminal.layouts() + [name])
+        if added:
+            state.toast("%s has %s. Type %s to open it." % (name, state.plural(count, "screen"), name), "ok")
+        else:
+            state.toast("%s already has this screen." % name)
 
     def _watch_add(self, sym):
         if not state.me():

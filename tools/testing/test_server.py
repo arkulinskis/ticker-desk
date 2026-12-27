@@ -740,6 +740,14 @@ ok(call("save_layout", "BANKS", [{"k": "news", "s": ""}]))
 assert call("my_layouts") == [{"name": "BANKS", "panes": [{"k": "news", "s": ""}]}] and call("my_marks")["layouts"] == ["BANKS"]
 as_user(bob)
 assert call("my_layouts") == []
+r = ok(call("add_screen", "early", {"k": "news", "s": "jpm"})); assert r["count"] == 1 and r["added"]
+assert ok(call("add_screen", "EARLY", {"k": "board", "s": "fx"}))["count"] == 2 and not ok(call("add_screen", "EARLY", {"k": "news", "s": "JPM"}))["added"]
+bad(call("add_screen", "EARLY", {"k": "notes", "s": "JPM"})); bad(call("add_screen", "1", {"k": "board", "s": "fx"}))
+for x in ("A", "B", "C", "D"):
+    ok(call("add_screen", "EARLY", {"k": "news", "s": x}))
+bad(call("add_screen", "EARLY", {"k": "news", "s": "E"}), "six screens at most")
+assert len(call("my_layouts")[0]["panes"]) == 6
+ok(call("delete_layout", "EARLY"))
 ok(call("delete_layout", "BANKS"))
 as_user(eve)
 assert len(call("my_layouts")) == 1
